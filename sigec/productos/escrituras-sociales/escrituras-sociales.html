@@ -3394,7 +3394,10 @@ async function sincronizar(){
   if(!COMP.miArchivo||!(COMP.miArchivo.startsWith(miGrupo))) COMP.miArchivo=mios.map(x=>x.nombre).sort().slice(-1)[0]||"";
   diag.mios=mios.length; diag.grupos=grupos.size; COMP.diag=diag;
   COMP.personas=personas.sort((a,b)=>b.cuando-a.cuando); COMP.ultima=Date.now(); COMP.error=""; COMP.estado="ok"; COMP.errSeguidos=0;
-  if(entro){ refrescarVista(); vigilarListas(); }
+  /* también la primera vuelta buena de la sesión, aunque no haya entrado nada (30/11/2026: al actualizar la herramienta
+     la cita cambió, pero «Listas para imprimir» se miraba sólo cuando alguien guardaba algo, y el Word quedaba viejo) */
+  if(entro){ refrescarVista(); vigilarListas(); } else if(!COMP.listasVistas) vigilarListas();
+  COMP.listasVistas=true;
   asegurarCarpetas();
   /* el puente con GitHub, en una computadora de la oficina que tiene la llave */
   if(!enNube()&&nubeCfg()) setTimeout(()=>puenteNube(),200);
@@ -8763,6 +8766,7 @@ function vigilarListas(){
  LISTAS_T=setTimeout(async()=>{
   const raiz=raizCopias(); if(!raiz) return;
   try{ if((await raiz.queryPermission({mode:"readwrite"}))!=="granted") return; }catch(e){ return; }
+  const rehechas=[];
   for(const b of DB.barrios) if(!ES_EJEMPLO(b)) for(const t of b.tandas||[]) for(const l of t.lotes||[]){
    /* también si la cita de la principal cambió después de dejar el Word (20/11/2026) */
    if(!congeladaRev(l)) continue;
@@ -8770,8 +8774,10 @@ function vigilarListas(){
    const cp=citaPrincipalDe(t,l); if(!l.listaR||(l.revisada.citaR||"")===cp) continue;
    try{ const runs=runsDelLote(b,t,l).runs;
     /* sólo si la minuta cita a la principal: si no, se anota y no se toca el R: */
-    if(runs.some(x=>x.cita||x.k==="ESC_MADRE")){ const bd=await carpetaBarrio(b,raiz); await ponerEnListas(bd,l,runs); }
+    if(runs.some(x=>x.cita||x.k==="ESC_MADRE")){ const bd=await carpetaBarrio(b,raiz); if(await ponerEnListas(bd,l,runs)) rehechas.push(loteCorto(l)); }
     l.revisada.citaR=cp; guardar(true); }catch(e){} }
+  /* que se sepa que pasó (30/11/2026: «quiero que se traslade a listas para imprimir») */
+  if(rehechas.length) avisar("En «Listas para imprimir» rehice "+(rehechas.length===1?"el Word del "+rehechas[0]:"los Word de "+rehechas.length+" minutas")+", con la cita de la principal como sale hoy.");
   const salen=[];
   for(const b of DB.barrios) if(!ES_EJEMPLO(b)) for(const t of b.tandas||[]) for(const l of t.lotes||[]){
    if(!l.listaR) continue;
