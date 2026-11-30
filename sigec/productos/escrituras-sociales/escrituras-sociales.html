@@ -1736,6 +1736,13 @@ function citaEnLasDemas(out,ctx){
     presente»): una frase que viene después de un dato del lote (la resolución individual, el lote, la manzana, el
     expediente) o de «en relación al Lote…», desde la frase anterior, no cita a la principal */
  const DEL_LOTE=new Set(["RESOLUCION","RESOLUCION_FECHA","LOTE","MANZANA","EXPEDIENTE"]), PARTIC=/en\s+relaci[oó]n\s+al?\s+lote|resoluci[oó]n\s+individual|pretensi[oó]n\s+articulada/i;
+ /* … pero sólo dentro de su cláusula (30/11/2026, en Melo: el expediente de cada lote, marcado en el marco —«y N°
+    {EXPEDIENTE} habiéndose acreditado …»—, dejaba encendido «particular» hasta el 3) de las ordenanzas, que salía «a la
+    presente» en vez de citar la 130). Un ítem numerado («3)», «; y 4)»), «doy fe» o una cita ya escrita a otra escritura
+    cierran la cláusula: lo de antes ya no cuenta. */
+ const BORDE=/doy\s+fe|(?:^|[\s;,.:])\d{1,2}\s*\)|a\s+la\s+Escritura\s+n[uú]mero/gi;
+ const tramo=seg=>{ let fin=-1, m; BORDE.lastIndex=0; while((m=BORDE.exec(seg))) fin=m.index+m[0].length;
+  if(fin>=0){ particular=false; seg=seg.slice(fin); } if(PARTIC.test(seg)) particular=true; };
  let particular=false;
  return out.map((x,i)=>{
   if(i<iInt||i>fin||x.hueco||x.pend) return x;
@@ -1744,18 +1751,19 @@ function citaEnLasDemas(out,ctx){
   let ant=""; for(let j=i-1;j>=0&&!out[j].k&&!out[j].kp&&!out[j].hueco&&ant.length<120;j--) ant=out[j].t+ant;
   let hubo=false, ult=desde;
   const t=x.t.replace(CITA_FRASE,(m,verbo,pos)=>{ if(pos<desde||pos>=hasta) return m;
-   if(PARTIC.test(x.t.slice(ult,pos))) particular=true;
+   tramo(x.t.slice(ult,pos));
    ult=pos+m.length; if(particular){ particular=false; return m; }
    hubo=true;
    const v=/^agrego/i.test(verbo)?(/cuya\s+copia\s+certificada\s+(?:por\s+m[ií]\s+)?$/i.test(ant+x.t.slice(0,pos))?"corre agregada":"corren agregadas"):verbo;
    return v+resto; });
-  if(PARTIC.test(x.t.slice(ult,hasta))) particular=true;
+  tramo(x.t.slice(ult,hasta));
   return hubo?Object.assign({},x,{t,cita:true}):x;
  });
 }
 /* qué cita de la principal lleva la minuta de este lote: si cambia, el Word de «Listas para imprimir» se rehace */
-/* «|c2»: el Word de «Listas para imprimir» se rehace en todas las que citan (24/11/2026: el notarial salía citando la principal) */
-const citaPrincipalDe=(t,l)=>{ const pr=principalCtx({t,l}); return pr&&!pr.es?pr.l.id+"|"+pr.nro+"|"+String(pr.l.fechaActo||(t&&t.fechaFirma)||"")+"|c2":""; };
+/* «|c2»: el Word de «Listas para imprimir» se rehace en todas las que citan (24/11/2026: el notarial salía citando la principal).
+   «|c3»: otra vez (30/11/2026: el 3) del marco salía «a la presente» cuando el expediente del lote está marcado). */
+const citaPrincipalDe=(t,l)=>{ const pr=principalCtx({t,l}); return pr&&!pr.es?pr.l.id+"|"+pr.nro+"|"+String(pr.l.fechaActo||(t&&t.fechaFirma)||"")+"|c3":""; };
 function domicilioRuns(ctx,entrada){
  const r=[], l=ctx.l;
  /* «con domicilio en el Lote …» (Baltasar, 18/11/2026: «que diga con domicilio en el lote y no en lote») */
@@ -8947,6 +8955,6 @@ window.SOCIALES={DB,armarRuns,ctxDe,fundir,plantillaModelo,detectar,marcar,texto
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 24/11/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 30/11/2026</p>
 </body>
 </html>
