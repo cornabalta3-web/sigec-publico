@@ -1763,6 +1763,11 @@ function citaEnLasDemas(out,ctx){
 /* qué cita de la principal lleva la minuta de este lote: si cambia, el Word de «Listas para imprimir» se rehace */
 /* «|c2»: el Word de «Listas para imprimir» se rehace en todas las que citan (24/11/2026: el notarial salía citando la principal).
    «|c3»: otra vez (30/11/2026: el 3) del marco salía «a la presente» cuando el expediente del lote está marcado). */
+/* lo que, si cambia, rehace el Word de «Listas para imprimir»: la cita de la principal, la fecha que sale y el número
+   (30/11/2026: «cuando yo ponga la fecha, ya cambien y se ponga en listas para imprimir»). Antes miraba sólo la cita,
+   y en las que no citan a la principal —la principal incluida— el Word quedaba con la fecha vieja o sin fecha.
+   «|h1»: se rehacen una vez todas, para que salgan con lo que falta en amarillo. */
+const huellaListas=(t,l)=>citaPrincipalDe(t,l)+"|f:"+String(l.fechaActo||(t&&t.fechaFirma)||"")+"|n:"+String(l.nroEscritura||"").trim()+"|h1";
 const citaPrincipalDe=(t,l)=>{ const pr=principalCtx({t,l}); return pr&&!pr.es?pr.l.id+"|"+pr.nro+"|"+String(pr.l.fechaActo||(t&&t.fechaFirma)||"")+"|c3":""; };
 function domicilioRuns(ctx,entrada){
  const r=[], l=ctx.l;
@@ -6984,7 +6989,7 @@ function pintarTexto(){
   +'<div class="escritura">'+html+'</div>';
 }
 function textoPlanoDe(runs){ return runs.map(x=>x.t).join(""); }
-function htmlDe(runs){ return runs.map(x=>{ let h=esc(x.t); if(x.u) h="<u>"+h+"</u>"; if(x.b) h="<b>"+h+"</b>"; return h; }).join(""); }
+function htmlDe(runs){ return runs.map(x=>{ let h=esc(x.t).replace(/\*{4,}/g,m=>'<span style="background:yellow">'+m+'</span>'); if(x.u) h="<u>"+h+"</u>"; if(x.b) h="<b>"+h+"</b>"; return h; }).join(""); }
 function copiar(b,t,l){ verificarAntesDeImprimir(b,t,l,"Copiarla",()=>{ copiarYa(b,t,l).then(ok=>{ if(ok) anotarImpresa(b,t,l); }); }); }
 async function copiarYa(b,t,l){
  const {runs,noEsta}=runsDelLote(b,t,l);
@@ -7023,8 +7028,12 @@ function zipear(archivos){
  return out;
 }
 const xml=s=>String(s).replace(/[\u000B\u000C]/g," ").replace(/[\u0000-\u0008\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+/* Lo que falta («*****», «****») sale resaltado en amarillo en lo que se baja (Baltasar, 30/11/2026: «cualquier cosa que
+   falte, resaltalo en amarillo, en las minutas descargadas»). Va en el Word, en la copia .html y en «Copiar»; la
+   pantalla ya lo marca en rojo. */
+const FALTA_RE=/(\*{4,})/;
 function docxDe(runs){
- const r=fundir(runs).map(x=>{ const pr=(x.b?"<w:b/>":"")+(x.u?'<w:u w:val="single"/>':""); return "<w:r>"+(pr?"<w:rPr>"+pr+"</w:rPr>":"")+'<w:t xml:space="preserve">'+xml(x.t)+"</w:t></w:r>"; }).join("");
+ const r=fundir(runs).map(x=>String(x.t).split(FALTA_RE).filter(Boolean).map(t=>{ const am=FALTA_RE.test(t), pr=(x.b?"<w:b/>":"")+(am?'<w:highlight w:val="yellow"/>':"")+(x.u?'<w:u w:val="single"/>':""); return "<w:r>"+(pr?"<w:rPr>"+pr+"</w:rPr>":"")+'<w:t xml:space="preserve">'+xml(t)+"</w:t></w:r>"; }).join("")).join("");
  const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:spacing w:line="570" w:lineRule="atLeast"/><w:jc w:val="both"/></w:pPr>'+r+'</w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1984" w:right="964" w:bottom="340" w:left="3005" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>';
  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
@@ -8745,7 +8754,7 @@ async function guardarCopiaEnR(b,t,l,tipo){
   /* «Listas para imprimir», en la carpeta del barrio (Baltasar, 14/11/2026): la aprobada va también ahí, con el
      número de escritura en el nombre si ya lo tiene; si no, por lote y manzana. Al imprimirla o firmarla, sale. */
   let lista=null;
-  if(tipo==="aprobada") try{ lista=await ponerEnListas(bd,l,runs); if(lista&&l.revisada) l.revisada.citaR=citaPrincipalDe(t,l); }catch(e){}
+  if(tipo==="aprobada") try{ lista=await ponerEnListas(bd,l,runs); if(lista&&l.revisada) l.revisada.citaR=huellaListas(t,l); }catch(e){}
   else if(tipo==="impresa"||tipo==="firmada") try{ await sacarDeListas(bd,l); }catch(e){}
   l.carpetaR=cl.nombre; l.copiasR=(l.copiasR||[]).concat({tipo,donde,t:Date.now(),quien:quienSoy()}).slice(-20); guardar(true);
   return {ok:true,donde,lista};
@@ -8771,13 +8780,12 @@ function vigilarListas(){
    /* también si la cita de la principal cambió después de dejar el Word (20/11/2026) */
    if(!congeladaRev(l)) continue;
    if(l.revisada.copiaPend){ try{ const x=await guardarCopiaEnR(b,t,l,"aprobada"); if(x&&x.ok){ delete l.revisada.copiaPend; guardar(true); } }catch(e){} continue; }
-   const cp=citaPrincipalDe(t,l); if(!l.listaR||(l.revisada.citaR||"")===cp) continue;
+   const cp=huellaListas(t,l); if(!l.listaR||(l.revisada.citaR||"")===cp) continue;
    try{ const runs=runsDelLote(b,t,l).runs;
-    /* sólo si la minuta cita a la principal: si no, se anota y no se toca el R: */
-    if(runs.some(x=>x.cita||x.k==="ESC_MADRE")){ const bd=await carpetaBarrio(b,raiz); if(await ponerEnListas(bd,l,runs)) rehechas.push(loteCorto(l)); }
+    { const bd=await carpetaBarrio(b,raiz); if(await ponerEnListas(bd,l,runs)) rehechas.push(loteCorto(l)); }
     l.revisada.citaR=cp; guardar(true); }catch(e){} }
   /* que se sepa que pasó (30/11/2026: «quiero que se traslade a listas para imprimir») */
-  if(rehechas.length) avisar("En «Listas para imprimir» rehice "+(rehechas.length===1?"el Word del "+rehechas[0]:"los Word de "+rehechas.length+" minutas")+", con la cita de la principal como sale hoy.");
+  if(rehechas.length) avisar("En «Listas para imprimir» rehice "+(rehechas.length===1?"el Word del "+rehechas[0]:"los Word de "+rehechas.length+" minutas")+", con la fecha, el número y la cita de la principal como salen hoy. Lo que falta va en amarillo.");
   const salen=[];
   for(const b of DB.barrios) if(!ES_EJEMPLO(b)) for(const t of b.tandas||[]) for(const l of t.lotes||[]){
    if(!l.listaR) continue;
