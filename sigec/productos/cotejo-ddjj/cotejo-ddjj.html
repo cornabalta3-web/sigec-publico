@@ -1671,6 +1671,8 @@ function pintarCab(){ const s=ACT.s;
  $("#chipSemana").textContent=s?"Semana del "+isoAFecha(s.s):"Sin listas cargadas"; }
 
 function pintarBandas(){ let h="";
+ if(typeof AUTO!=="undefined"&&AUTO.perm&&!DEMO) h+=`<div class="banda warn"><span><b>Para que el índice y el listado del R: se actualicen solos,</b> Chrome tiene que dar permiso. Tocá «Permitir» y elegí «Permitir en cada visita»: no vuelve a preguntar.</span><button class="btn sm" type="button" data-acc="autoPermitir">Permitir</button></div>`;
+ if(typeof AUTO!=="undefined"&&AUTO.ok&&!DEMO) h+=`<div class="banda info"><span>${esc(AUTO.ok)}</span><button class="btn lnk sm" type="button" data-acc="autoOk">Listo</button></div>`;
  const V=vencidas(); if(V.ven||V.pv) h+=`<div class="banda ${V.ven?"mal":"warn"}"><span><b>${V.ven?`${nf(V.ven)} ${V.ven===1?"persona notificada está vencida":"personas notificadas están vencidas"}${V.venF?` (${V.venF===V.ven?(V.ven===1?"mandó":"todas mandaron"):nf(V.venF)+(V.venF===1?" mandó":" mandaron")} el formulario y no ${V.venF===1?"firmó":"firmaron"} en el plazo)`:""}.`:""}</b>${V.pv?` ${nf(V.pv)} ${V.pv===1?"vence":"vencen"} en los próximos ${AVISO_D} días hábiles.`:""}${V.cum?` ${nf(V.cum)} ${V.cum===1?"mandó el formulario y todavía no firmó":"mandaron el formulario y todavía no firmaron"}.`:""}</span><span class="row" style="gap:6px"><button class="btn sm" type="button" data-acc="verVencidas" data-q="${V.ven?"ven":"pv"}">${V.ven?"Ver las vencidas":"Ver las que vencen"}</button>${V.ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}</span></div>`;
  if(DEMO) h+=`<div class="banda info"><span><b>Es un ejemplo, con personas y números inventados.</b> Se puede cargar, confirmar y descargar; no se guarda nada.</span><button class="btn sm" type="button" data-acc="salirDemo">Salir del ejemplo</button></div>`;
  if(conflicto&&!DEMO) h+=`<div class="banda mal"><span><b>Otra ventana del cotejo guardó cambios.</b> Lo último que se hizo en esta ventana no se guardó, para no pisar lo de la otra. Recargá para seguir con lo más nuevo.</span><button class="btn sm" type="button" data-acc="recargar">Recargar</button></div>`;
@@ -2493,6 +2495,7 @@ function quedaLista(filasNuevas){ const C=CARGA; const d=C.destino||"sumar";
 async function usarLista(){ if(SOLO_VER()) return; const C=CARGA; if(!C||!C.hojas) return; const fe=filasElegidas(); if(!fe) return; $("#cUsar").disabled=true;
  const m=M(); const hojas=[...C.elegidas].sort((a,b)=>a-b).map(i=>Object.assign({n:C.hojas[i].n,tabla:C.hojas[i].tabla},C.conf[i]));
  const l=armarParte(C.f,hojas,C.archivo); if(C.f==="p"&&C.clave) l.clave=C.clave;
+ if(C.f==="p"&&C.mod) m.indiceR={mod:C.mod,t:new Date().toISOString()};
  // los de un ente figuran en el ente: es su organismo en «Por organismo», en el Excel y en la notificación
  if(C.ente){ if(!C.nomEnte.trim()){ $("#cUsar").disabled=false; return; } const ya=C.destino.startsWith("r:")&&C.actuales.find(x=>"r:"+x.id===C.destino&&x.ente); l.ente=true; l.poder=tipoDe(C); l.clave=ya?ya.clave:C.nomEnte.trim().replace(/\s+/g," "); if(l.poder==="A") l.fechaDatos="";
   const conJur=l.filas.some(r=>String(r.jur||"").trim()); l.filas.forEach(r=>{ if(!conJur||!String(r.jur||"").trim()) r.jur=l.clave; }); }
@@ -3359,13 +3362,34 @@ function htmlFormularios(){ const F=FORMS(), ed=editable();
    Es un Excel que se actualiza solo»). Como el listado de Pato: se elige una vez y Chrome lo recuerda; «Actualizar (R:)»
    lo vuelve a leer y abre la carga del índice con el archivo ya leído y «reemplazar» el del mismo año elegido: se
    revisa y se guarda con un clic, como siempre. Sin esa función del navegador, abre la carga para elegirlo a mano. */
-let IND_H=null; arLeer("indice").then(h=>{ IND_H=h||null; if(h) pintarAlDia(); });
+let IND_H=null; arLeer("indice").then(h=>{ IND_H=h||null; if(h) pintarAlDia(); setTimeout(autoR,4000); });
 async function indiceR(otro){ if(soloVer()) return; let h=otro?null:await arLeer("indice");
  try{ if(!h){ if(!window.showOpenFilePicker){ abrirCarga("p"); return; } [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); await arGuardar("indice",h); IND_H=h; }
   let pm=await h.queryPermission({mode:"read"}); if(pm!=="granted") pm=await h.requestPermission({mode:"read"}); if(pm!=="granted"){ dialogoAviso("No se pudo leer el índice","Chrome no dio permiso para leer el archivo. Probá de nuevo y tocá «Permitir»."); return; }
-  const file=await h.getFile(); abrirCarga("p"); if(CARGA) await cargarArchivo(file); pintarAlDia(); }
+  const file=await h.getFile(); abrirCarga("p"); if(CARGA){ CARGA.mod=file.lastModified; await cargarArchivo(file); } AUTO.perm=false; pintarAlDia(); pintarBandas(); setTimeout(autoR,1500); }
  catch(e){ if(e&&e.name==="AbortError") return; if(e&&e.name==="NotFoundError"){ await arGuardar("indice",null); IND_H=null; dialogoAviso("No encuentro el índice","El archivo ya no está donde estaba. Tocá «Actualizar (R:)» y elegilo de nuevo."); pintarAlDia(); return; }
   dialogoAviso("No se pudo leer el índice",(e&&e.message)||"Probá de nuevo."); } }
+/* Que se actualice solo (Baltasar, 01/12/2026: «¿cómo hacemos para que lo actualice solo?»). Mientras el cotejo está
+   abierto, cada 5 minutos se fija si el índice o el listado del R: cambiaron (la fecha del archivo). El listado se lee
+   solo. El índice, solo si se lee igual que la vez anterior (las mismas columnas, recordadas), reemplaza al del mismo
+   año y no se achicó más de un 10 %: si no, se abre la carga para revisarlo. Leer sin preguntar necesita el permiso
+   de Chrome: si no está («Permitir en cada visita» lo deja para siempre), una banda lo pide con un botón. */
+const AUTO={perm:false,ok:"",corriendo:false};
+async function permisoYa(h){ try{ return (await h.queryPermission({mode:"read"}))==="granted"; }catch(e){ return false; } }
+async function autoR(){ if(AUTO.corriendo||DEMO||!editable()||!hayDatos()) return; AUTO.corriendo=true;
+ try{ const hi=IND_H||await arLeer("indice"), hf=await arLeer("formularios"); let falta=false;
+  if(hf){ if(await permisoYa(hf)){ const f=await hf.getFile(), F=FORMS(), mod=f.lastModified?new Date(f.lastModified).toISOString():"";
+    if(!F||!F.modificado||mod>F.modificado){ await formLeer(f); AUTO.ok=`Listado de asignadas actualizado solo a las ${fechaHora(new Date()).slice(-5)}.`; pintarPestanas(); } } else falta=true; }
+  if(hi&&!(dlg&&dlg.open)){ if(await permisoYa(hi)){ const f=await hi.getFile(), ult=(M().indiceR||{}).mod||0;
+    if(f.lastModified>ult){ abrirCarga("p"); const C=CARGA; if(C){ C.mod=f.lastModified; await cargarArchivo(f);
+      const cv=C.conf[C.vista]||{}, fe=filasElegidas(), prev=C.actuales.find(l=>"r:"+l.id===C.destino), n0=prev&&Array.isArray(prev.filas)?prev.filas.length:0;
+      if(cv.recordada&&C.destino.startsWith("r:")&&fe&&(!n0||fe.filas.length>=n0*0.9)){ await usarLista(); AUTO.ok=`Índice del protocolo actualizado solo a las ${fechaHora(new Date()).slice(-5)}.`; }
+      else AUTO.ok="El índice del R: cambió, pero se lee distinto que la vez anterior: revisalo y tocá «Usar esta lista»."; } } }
+   else falta=true; }
+  AUTO.perm=falta; }catch(e){ /* sin conexión al R: o el archivo se movió: se vuelve a probar en 5 minutos */ }
+ AUTO.corriendo=false; pintarBandas(); }
+async function autoPermitir(){ for(const k of ["indice","formularios"]){ const h=await arLeer(k); if(h){ try{ await h.requestPermission({mode:"read"}); }catch(e){} } } AUTO.perm=false; await autoR(); }
+setInterval(autoR,5*60*1000);
 function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos()){ el.innerHTML=""; return; }
  if(!enUltima()){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Las tandas se arman y se notifican en la semana de hoy: volvé a la última semana.</p>`; return; }
  if(!ACT.r.L.a||!ACT.r.L.p){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Para saber quién debe hacen falta la nómina de activos y el índice del protocolo de esta semana.</p>`; return; }
@@ -4444,6 +4468,8 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  else if(acc==="formElegir") formElegir();
  else if(acc==="formActualizar") formActualizar();
  else if(acc==="indiceR") indiceR(false);
+ else if(acc==="autoPermitir") autoPermitir();
+ else if(acc==="autoOk"){ AUTO.ok=""; pintarBandas(); }
  else if(acc==="indiceOtro") indiceR(true);
  else if(acc==="excelVencidas") bajarVencidas();
  else if(acc==="verVencidas"){ const V=vencidas(), q=b.dataset.q||"ven"; if(!V.T) return; const j=V.T.g.findIndex(g=>g.some(x=>{ const e=estadoTanda(x,V.T); return e.k==="not"&&e.pl&&e.pl.k===q; })); TAN=Object.assign(TAN,{i:Math.max(0,j),f:q,sel:"",armar:false,ok:""}); ponerTab("notificar"); const h=$("#tanT"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); } }
