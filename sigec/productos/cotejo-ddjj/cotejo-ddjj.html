@@ -579,6 +579,7 @@ details.q-der .q-t{left:auto;right:0}
 .sgm-paso.hecho .sgm-o{background:var(--ok);border-color:var(--ok)}
 .sgm-t{flex:1 1 200px;min-width:0}.sgm-t span{display:block;color:var(--muted);font-size:12.5px}
 .sgm-in{width:110px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sup);color:var(--fg)}.sgm-in.sgm-h{width:70px}
+.aldia-r{display:flex;gap:4px;align-items:center;margin-top:4px}
 .form-lis{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--sup2)}
 .tan-t tr.rev td{background:var(--warn-bg)}
 .tan-t tr.rev td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
@@ -1634,7 +1635,7 @@ function textoAlDia(){ const r=ACT&&ACT.r; if(!hayDatos()||!r) return null; cons
 function pintarAlDia(){ const el=$("#alDia"), x=textoAlDia(); if(!x){ el.innerHTML=""; el.classList.add("oculto"); return; }
  const viejo=enUltima()&&x.d!=null&&x.d>7; el.className="aldia"+(viejo?" viejo":"");
  const ay=`Hasta qué fecha llega cada lista. El índice del protocolo, hasta su escritura más nueva: si alguien presentó${x.h?" el "+esc(x.h):""} o después, puede figurar todavía como que no presentó; aparece al cargar el índice nuevo.`;
- el.innerHTML=x.t.map((y,i)=>`<div class="aldia-c ${y.k}"><span class="t">${esc(y.t)}${i===0?" "+ayudaQ(ay):""}</span><span class="v">${esc(y.v)}</span>${y.s?`<small>${esc(y.s)}</small>`:""}</div>`).join("")
+ el.innerHTML=x.t.map((y,i)=>`<div class="aldia-c ${y.k}"><span class="t">${esc(y.t)}${i===0?" "+ayudaQ(ay):""}</span><span class="v">${esc(y.v)}</span>${y.s?`<small>${esc(y.s)}</small>`:""}${y.k==="p"&&editable()&&!DEMO?`<span class="aldia-r"><button class="btn sm" type="button" data-acc="indiceR">Actualizar (R:)</button>${IND_H?`<button class="btn lnk sm" type="button" data-acc="indiceOtro">otro archivo</button>`:""}</span>`:""}</div>`).join("")
   +(viejo?`<p class="aldia-n">El índice del protocolo llega hasta hace ${x.d===1?"un día":nf(x.d)+" días"}: lo presentado después todavía no figura.</p>`:"");
  el.hidden=TAB==="carga"; }
 /* El aviso de la notificación: notificar a quien ya presentó es lo que no puede pasar. */
@@ -3354,6 +3355,17 @@ async function formActualizar(){ if(!editable()) return; const h=await arLeer("f
  catch(e){ TAN.ok=(e&&e.name==="NotFoundError")?"No encuentro el archivo donde estaba: elegilo de nuevo.":e.message||"No se pudo leer el listado."; } pintarPestanas(); }
 function htmlFormularios(){ const F=FORMS(), ed=editable();
  return `<div class="form-lis"><span><b>Listado de DDJJ asignadas</b> ${F?`<span class="ayuda" style="margin:0">· ${esc(F.archivo||"")} · leído el ${fechaHora(F.leido)} · ${nf(F.filas.length)} filas</span>`:`<span class="ayuda" style="margin:0">· todavía no se leyó: con él, quien mandó el formulario sale solo de las vencidas</span>`}</span>${ed?`<span class="row" style="gap:6px;margin-left:auto">${F?`<button class="btn sm pri" type="button" data-acc="formActualizar">Actualizar</button>`:""}<button class="btn sm" type="button" data-acc="formElegir">${F?"Elegir otro archivo":"Elegir el archivo (R:)"}</button></span>`:""}</div>`; }
+/* El índice del protocolo, desde el R: (Baltasar, 01/12/2026: «¿cómo hago para que quede automático lo del protocolo?
+   Es un Excel que se actualiza solo»). Como el listado de Pato: se elige una vez y Chrome lo recuerda; «Actualizar (R:)»
+   lo vuelve a leer y abre la carga del índice con el archivo ya leído y «reemplazar» el del mismo año elegido: se
+   revisa y se guarda con un clic, como siempre. Sin esa función del navegador, abre la carga para elegirlo a mano. */
+let IND_H=null; arLeer("indice").then(h=>{ IND_H=h||null; if(h) pintarAlDia(); });
+async function indiceR(otro){ if(soloVer()) return; let h=otro?null:await arLeer("indice");
+ try{ if(!h){ if(!window.showOpenFilePicker){ abrirCarga("p"); return; } [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); await arGuardar("indice",h); IND_H=h; }
+  let pm=await h.queryPermission({mode:"read"}); if(pm!=="granted") pm=await h.requestPermission({mode:"read"}); if(pm!=="granted"){ dialogoAviso("No se pudo leer el índice","Chrome no dio permiso para leer el archivo. Probá de nuevo y tocá «Permitir»."); return; }
+  const file=await h.getFile(); abrirCarga("p"); if(CARGA) await cargarArchivo(file); pintarAlDia(); }
+ catch(e){ if(e&&e.name==="AbortError") return; if(e&&e.name==="NotFoundError"){ await arGuardar("indice",null); IND_H=null; dialogoAviso("No encuentro el índice","El archivo ya no está donde estaba. Tocá «Actualizar (R:)» y elegilo de nuevo."); pintarAlDia(); return; }
+  dialogoAviso("No se pudo leer el índice",(e&&e.message)||"Probá de nuevo."); } }
 function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos()){ el.innerHTML=""; return; }
  if(!enUltima()){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Las tandas se arman y se notifican en la semana de hoy: volvé a la última semana.</p>`; return; }
  if(!ACT.r.L.a||!ACT.r.L.p){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Para saber quién debe hacen falta la nómina de activos y el índice del protocolo de esta semana.</p>`; return; }
@@ -4431,6 +4443,8 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  else if(acc==="segSacarCita") segSacar("cita");
  else if(acc==="formElegir") formElegir();
  else if(acc==="formActualizar") formActualizar();
+ else if(acc==="indiceR") indiceR(false);
+ else if(acc==="indiceOtro") indiceR(true);
  else if(acc==="excelVencidas") bajarVencidas();
  else if(acc==="verVencidas"){ const V=vencidas(), q=b.dataset.q||"ven"; if(!V.T) return; const j=V.T.g.findIndex(g=>g.some(x=>{ const e=estadoTanda(x,V.T); return e.k==="not"&&e.pl&&e.pl.k===q; })); TAN=Object.assign(TAN,{i:Math.max(0,j),f:q,sel:"",armar:false,ok:""}); ponerTab("notificar"); const h=$("#tanT"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); } }
  else if(acc==="tanGuardarFer"){ const x=$("#tanFer"); if(!x||!editable()) return; const L=x.value.split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean), out=[], mal=[]; for(const v of L){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); if(m) out.push(`${m[3]}-${dos(m[2])}-${dos(m[1])}`); else mal.push(v); }
