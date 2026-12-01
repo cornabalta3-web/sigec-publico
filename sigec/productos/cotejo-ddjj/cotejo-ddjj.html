@@ -262,6 +262,10 @@ html[data-theme="dark"] .chipb.on{color:#0E1524}
 .pf-t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .pf-t tr.no td{color:var(--muted)}
 .pf-acc{margin-top:4px}
+.tan-rot{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 6px}
+.tan-campo{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.tan-val,.tan-in{flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:13.5px}
+.tan-copiar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:flex-end;margin-top:8px}
 .carta{border:1px solid var(--line);border-radius:8px;padding:18px 20px;max-height:440px;overflow:auto;background:#fff;color:#000}
 .carta img{max-width:100%;height:auto}
 .carta-prev{max-height:300px}
@@ -686,7 +690,7 @@ details.q-der .q-t{left:auto;right:0}
  </section>
  </div>
 
- <p class="pie"><span class="sigec-version">Versión del 27/11/2026</span></p>
+ <p class="pie"><span class="sigec-version">Versión del 01/12/2026</span></p>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgTit"><div class="dlg" id="dlgCont"></div></dialog>
@@ -2793,7 +2797,7 @@ function datosConsulta(){ const R=ACT.R, s=ACT.s, cmp=ACT.cmpG; const ls=f=>idsD
  const ea=p=>(p.alc||["E"]).some(a=>a==="E"||a==="A"), r={personas:R.personas.filter(ea),L:R.L}, prevP=ACT.prevR?ACT.prevR.personas.filter(ea):null;
  return {app:"cotejo-ddjj-consulta",version:1,publicada:new Date().toISOString(),semana:s.s,
   fuentes:{p:ls("p").map(l=>({archivo:l.archivo,clave:l.clave||"",cargada:l.cargada,hasta:hastaIndice([l])})),a:[...ls("a").filter(l=>!l.ente),...ls("a").filter(l=>l.ente&&poderLista(l)==="A")].map(l=>({archivo:l.archivo,cargada:l.cargada,fechaDatos:l.fechaDatos||"",ente:l.ente?l.clave:""})),u:ls("u").map(l=>({archivo:l.archivo,cargada:l.cargada}))},
-  res:resumir(r.personas,R.propuestas.filter(x=>ea(x.centro)||x.opciones.some(ea))),resAnt:prevP?resumir(prevP,[]):null,notificacion:plantillaNotif(),notifV:NOTIF_V,
+  res:resumir(r.personas,R.propuestas.filter(x=>ea(x.centro)||x.opciones.some(ea))),resAnt:prevP?resumir(prevP,[]):null,notificacion:plantillaNotif(),notifV:NOTIF_V,notifAsunto:asuntoCrudo(),notifFirma:firmaCruda(),
   salieron:cmp?cmp.salieron.filter(ea).map(q=>({nom:q.nom,dni:q.dni,cuil:q.cuil||"",cod:q.otroCargo?"1"+q.cod.slice(1):q.cod,jurs:q.jurs,cargos:q.cargos})):[],
   personas:r.personas.map(p=>({nt:(rs=>rs.length?{n:rs.length,u:rs[rs.length-1].t}:null)(notifDe(p)),nom:p.nom,dni:p.dni,cuil:p.cuil||"",cod:p.cod,jurs:p.jurs,cargos:p.cargos,escals:p.escals,revistas:p.revistas,pres:p.pres,nPres:p.nPres,otroCargo:p.otroCargo,revCargo:p.revCargo||"",inconsist:p.inconsist||"",orgDDJJ:p.orgDDJJ||"",descartadas:(p.descartadas||[]).map(e=>({n:e.n,fecha:e.fecha,cargo:e.cargo})),ceses:(p.ceses||[]).map(e=>({n:e.n,fecha:e.fecha,cargo:e.cargo})),puestos:p.puestos||[],debeCese:p.debeCese?{n:p.debeCese.n,fecha:p.debeCese.fecha,cargo:p.debeCese.cargo}:null,hist:historialDe(p),ddjjs:r.L.p?ddjjsDe(p).filter(e=>!e.ajena&&!/otra persona con el mismo nombre/.test(e.estado)).map(e=>({n:e.n,fecha:e.fecha,cargo:e.cargo,poder:e.poder,cuenta:e.cuenta,estado:e.estado})):[],falta:p.falta,fuera:p.fuera,otros:p.otrosNombres,otrosDni:p.otrosDni,pend:p.pend,ultimo:p.ultimo,cambio:((cmp&&cmp.cambios.get(p))||{}).txt||"",
    alc:p.alc,podFuente:p.podFuente||"",dudaPoder:p.dudaPoder||"",ubic:p.ubic?{de:p.ubic.de,orgs:p.ubic.orgs,vals:p.ubic.vals,nomina:!!p.ubic.nomina,por:p.ubic.por||"",literal:!!p.ubic.literal,ultima:p.ubic.ultima!==false,al:p.ubic.al||"",e:p.ubic.e?{n:p.ubic.e.n||"",fecha:p.ubic.e.fecha||"",cargo:p.ubic.e.cargo||"",noCuenta:p.ubic.e.noCuenta||""}:null}:null,sinOrg:p.sinOrg?{sin:p.sinOrg.sin,e:p.sinOrg.e?{n:p.sinOrg.e.n||"",fecha:p.sinOrg.e.fecha||"",cargo:p.sinOrg.e.cargo||""}:null,dos:p.sinOrg.dos||null}:null}))}; }
@@ -2826,6 +2830,22 @@ function ddjjsDe(p){ const s=ACT.s, F=(filtrosDe(s)||{}).p, ks=new Set(p.ks), Dc
 const PARA_CIDI=[[/ +[\u2012-\u2015\u2212] +/g,", "],[/[\u2010-\u2015\u2212]/g,"-"],[/[\u201C\u201D\u201E\u201F\u2033"]/g,""],[/[\u2018\u2019\u201A\u201B\u2032]/g,"'"],[/\u2026/g,"..."],[/[\u2022\u2023\u2043]/g,"-"],[/[\u200B-\u200D\u2060\uFEFF]/g,""],[/[\u2000-\u200A\u202F\u205F]/g," "]];
 // lo que sigue fuera de Latin-1 pierde la tilde o se va; quedan las marcas de adentro (\uE000-\uE002)
 const paraCidi=t=>{ for(const [re,v] of PARA_CIDI) t=t.replace(re,v); return [...t].map(ch=>{ const c=ch.codePointAt(0); if(c<=0xFF||c>=0xE000&&c<=0xE002) return ch; const b=ch.normalize("NFD")[0]; return b.codePointAt(0)<=0xFF?b:""; }).join(""); };
+const datosNotif=()=>M();
+/* El asunto y la firma de CiDi (Baltasar, 01/12/2026: «además del texto de la notificación siempre tiene que llenar
+   2 textos: abajo, en la firma… y arriba, en el asunto, DDJJ Ley 8198»): cada uno con su «Copiar», el asunto arriba de
+   la nota y la firma abajo. El asunto viene puesto; la firma se escribe una vez («Esc. … - Escribanía de Gobierno») y
+   queda con los datos del cotejo: el nombre de quien firma no va en el código. Los guiones largos pasan a «-». */
+const ASUNTO_DEF="DDJJ Ley 8198", FIRMA_EJ="Esc. Nombre Apellido - Escribanía de Gobierno";
+const paraCidiCorto=t=>paraCidi(String(t||"").replace(/[‐-―−]/g,"-")).trim();
+const asuntoCrudo=()=>{ const v=datosNotif().notifAsunto; return typeof v==="string"?v.trim():""; };
+const firmaCruda=()=>{ const v=datosNotif().notifFirma; return typeof v==="string"?v.trim():""; };
+const asuntoNotif=()=>paraCidiCorto(asuntoCrudo()||ASUNTO_DEF), firmaNotif=()=>paraCidiCorto(firmaCruda());
+async function copiarCidi(b){ const v=b.dataset.cidi==="asunto"?asuntoNotif():firmaNotif(); if(!v) return; const ok=await copiarRico(esc(v),v), t=b.textContent;
+ b.textContent=ok?"✓ Copiado":"No se pudo copiar"; setTimeout(()=>{ if(b.isConnected) b.textContent=t; },1600); }
+// en la tanda, si falta la firma, se escribe ahí mismo
+function campoCidi(rot,k,modo){ const v=k==="asunto"?asuntoNotif():firmaNotif();
+ if(!v) return `<div><p class="tan-rot">${rot}</p>${modo==="tanda"&&editable()?`<div class="tan-campo"><input id="tanFirmaEd" class="tan-in" type="text" placeholder="${FIRMA_EJ}" aria-label="La firma"><button class="btn" type="button" data-acc="tanGuardarFirma">Guardar la firma</button></div><p class="ayuda" style="margin:4px 0 0">Se escribe una vez y queda para todas las notificaciones, en todas las computadoras.</p>`:`<p class="ayuda" style="margin:0">Falta escribir la firma${editable()?": en «Cambiar el texto»":""}.</p>`}</div>`;
+ return `<div><p class="tan-rot">${rot}</p><div class="tan-campo"><div class="tan-val">${esc(v)}</div><button class="btn pri" type="button" data-cidi="${k}">Copiar</button></div></div>`; }
 /* El texto de la notificación, el de la Escribanía (Baltasar, 25/11/2026: «cargalo en el cotejo»), con la firma de la
    escritura en el pedido y el artículo 6 al final, en letra chica (el párrafo que empieza con «>»). El primer párrafo
    lo arma {motivo} según el caso; para quien no presentó dice lo mismo que el texto de la escribana. */
@@ -3011,8 +3031,9 @@ function htmlNotificar(p,plantilla,editable){ NOTIF_P={p,plantilla,editable};
   ${htmlRegNotif(p,editable)}
   <div class="row"><span class="ayuda" style="margin:0">Trato</span><div class="seg seg-c" role="group" aria-label="Trato">${[["M","Señor"],["F","Señora"]].map(([k,n])=>`<button type="button" data-trato="${k}" aria-pressed="${(f?"F":"M")===k}">${n}</button>`).join("")}</div>${TRATO.has(p.nom)?"":`<span class="ayuda" style="margin:0">${p.nom.includes(",")?"sale del nombre de pila: si no es, se cambia acá":"el nombre no separa el apellido de los nombres: revisá el trato"}</span>`}</div>
   ${/\[[^\]]+\]/.test(t)?`<p class="ayuda" style="margin:0">Tiene partes entre corchetes para completar antes de mandarla.</p>`:""}
+  ${campoCidi("Asunto","asunto","perfil")}
   <div class="carta" id="notifCarta">${cartaHtml(t)}</div><pre id="notifTxt" hidden>${esc(textoSolo(t))}</pre>
-  <div class="row"><button class="btn pri" type="button" data-acc="copiarNotif">${notifDe(p).length?"Notificar de nuevo":"Copiar la notificación"}</button>${editable?`<button class="btn lnk sm" type="button" data-acc="editarNotif">Cambiar el texto</button>`:""}<span class="ayuda" id="notifOk" role="status" style="margin:0"></span></div>`; }
+  <div class="row"><button class="btn pri" type="button" data-acc="copiarNotif">${notifDe(p).length?"Notificar de nuevo":"Copiar la notificación"}</button>${editable?`<button class="btn lnk sm" type="button" data-acc="editarNotif">Cambiar el texto</button>`:""}<span class="ayuda" id="notifOk" role="status" style="margin:0"></span></div>`+campoCidi("Firma","firma","perfil"); }
 // lo anotado de una persona, en su perfil: la última, cada vez, y borrar la última si se copió sin mandarla
 function htmlRegNotif(p,editable){ const rs=notifDe(p); if(!rs.length) return `<p class="ayuda" style="margin:0">Todavía no se ${esF(p)?"la":"lo"} notificó.${editable&&enUltima()?" Al copiar la notificación queda anotado el día.":""}</p>`;
  const u=rs[rs.length-1];
@@ -3114,9 +3135,12 @@ function htmlSig(S,E){ if(!S) return `<div class="tan-sig" id="tanSig"><h3>No qu
  let cuerpo;
  if(!pu) cuerpo=`<p style="margin:0">${S.k==="duda"?"Hasta decidirlo no se arma la notificación.":S.k==="ya"?`${S.txt}: no hay nada que notificarle.`:"Desde acá no se puede notificar."}</p>`;
  else { const t=textoNotif(p,plantillaNotif()), ed=editable(), hecha=S.k==="not";
-  cuerpo=`<div class="carta" aria-label="La notificación">${cartaHtml(t)}</div>
-  ${hecha?`<div class="row"><button class="btn pri" type="button" data-acc="tanSiguiente">La siguiente sin notificar</button><button class="btn" type="button" data-tancopiar="${esc(S.x.c)}">Copiarla de nuevo</button>${ed&&puedeDeshacer(S.u)?`<button class="btn lnk sm" type="button" data-acc="tanDeshacer">Al final no se notificó</button>`:""}</div>`
-   :`<button class="btn pri" type="button" data-tancopiar="${esc(S.x.c)}">Copiar la notificación</button><p class="ayuda" style="margin:0">${ed?"Al copiarla queda anotada como notificada, con el día y quién la copió. Si al final no se manda, se borra con un botón.":SOLO_VER()?"Con el perfil de Consulta se copia, pero no queda anotada.":""}${S.antes?` Ya se ${esF(p)?"la":"lo"} había notificado el ${fechaDe(S.antes.t)}, antes de armar las tandas.`:""}</p>`}`; }
+  cuerpo=`${campoCidi("Asunto","asunto","tanda")}
+  <div><p class="tan-rot">El texto de la notificación</p><div class="carta" aria-label="La notificación">${cartaHtml(t)}</div>
+  <div class="tan-copiar"><span class="ayuda" style="margin:0">${hecha?"ya quedó anotada como notificada":ed?"queda anotada como notificada":SOLO_VER()?"con el perfil de Consulta no se anota":""}</span><button class="btn${hecha?"":" pri"}" type="button" data-tancopiar="${esc(S.x.c)}">${hecha?"Copiarla de nuevo":"Copiar la notificación"}</button></div>
+  ${S.antes&&!hecha?`<p class="ayuda" style="margin:6px 0 0">Ya se ${esF(p)?"la":"lo"} había notificado el ${fechaDe(S.antes.t)}, antes de armar las tandas.</p>`:""}</div>
+  ${campoCidi("Firma","firma","tanda")}
+  ${hecha?`<div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button class="btn pri" type="button" data-acc="tanSiguiente">La siguiente sin notificar</button>${ed&&puedeDeshacer(S.u)?`<button class="btn lnk sm" type="button" data-acc="tanDeshacer">Al final no se notificó</button>`:""}</div>`:""}`; }
  return `<div class="tan-sig" id="tanSig">${nav}${cab}${aviso}${cuerpo}<p class="ayuda" id="tanOk" role="status" style="margin:0">${esc(TAN.ok)}</p></div>`; }
 function htmlTanda(T){ const i=Math.min(TAN.i,T.g.length-1), puede=editable(), E=T.g[i].map(x=>Object.assign({x},estadoTanda(x,T)));
  const c={sin:0,duda:0,not:0,ya:0}; E.forEach(e=>{ c[e.k]++; });
@@ -3150,7 +3174,7 @@ function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos(
  if(!enUltima()){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Las tandas se arman y se notifican en la semana de hoy: volvé a la última semana.</p>`; return; }
  if(!ACT.r.L.a||!ACT.r.L.p){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Para saber quién debe hacen falta la nómina de activos y el índice del protocolo de esta semana.</p>`; return; }
  const T=tandasDeAhora(); el.innerHTML=T&&!TAN.armar?htmlTanda(T):htmlArmar(T); }
-function focoSig(){ const s=$("#tanSig"); if(!s) return; s.scrollIntoView({block:"nearest"}); const b=s.querySelector(".btn.pri"); if(b) b.focus({preventScroll:true}); }
+function focoSig(){ const s=$("#tanSig"); if(!s) return; s.scrollIntoView({block:"nearest"}); const b=s.querySelector('[data-acc="tanSiguiente"]')||s.querySelector("[data-tancopiar]")||s.querySelector("#tanFirmaEd"); if(b) b.focus({preventScroll:true}); }
 function tanEstados(){ const T=tandasDeAhora(); if(!T) return null; const i=Math.min(TAN.i,T.g.length-1); return {T,E:T.g[i].map(x=>Object.assign({x},estadoTanda(x,T)))}; }
 // d: -1 la anterior, 1 la siguiente (todas); 0, la siguiente sin notificar
 function tanMover(d){ const z=tanEstados(); if(!z) return; const E=z.E, S=tanElegida(E), i=S?E.indexOf(S):-1; let n=null;
@@ -3233,6 +3257,7 @@ function pintarPerfil(){ const p=ACT.R&&ACT.R.personas.find(x=>x.rep===PERFIL); 
 function editarNotif(){ const sec=$("#pfNotif"); if(!sec) return;
  sec.innerHTML=`<h3>El texto de la notificación</h3><p class="ayuda" style="margin:0">Lo de entre llaves se completa solo con los datos de la persona: {sr} (Sr. o Sra.), {nombre}, {dni}, {cuil}, {puesto} (cada cargo con su organismo, uno por renglón), {cargo}, {organismo}, {motivo} (por qué se la notifica), {fecha}, {lo} (lo o la), {o} (notificad{o}) y {ddjj} (la Declaración Jurada Patrimonial correspondiente, o las dos en la doble falta). Lo de entre corchetes queda para completar a mano. Un párrafo que empieza con «>» sale en letra chica y cursiva, como la cita del artículo.</p>
   <div class="row"><button class="btn sm" type="button" data-acc="negritaNotif" aria-describedby="notifNegAy"><b>Negrita</b></button><span class="ayuda" id="notifNegAy" style="margin:0">Seleccioná las palabras y tocá «Negrita» (o Ctrl+B): quedan entre dos asteriscos, **así**, y salen en negrita al copiar. Otra vez, y se saca.</span></div>
+  <div class="row" style="align-items:flex-end"><span class="campo" style="flex:1 1 180px"><label for="notifAs">Asunto</label><input id="notifAs" type="text" value="${esc(asuntoCrudo())}" placeholder="${ASUNTO_DEF}"></span><span class="campo" style="flex:2 1 300px"><label for="notifFi">Firma</label><input id="notifFi" type="text" value="${esc(firmaCruda())}" placeholder="${FIRMA_EJ}"></span></div>
   <textarea class="notif-ed" id="notifEd" aria-label="El texto de la notificación">${esc(plantillaNotif()||NOTIF_BORRADOR)}</textarea>
   <span class="ayuda" id="notifEdOk" role="status" style="margin:0"></span>
   <p class="ayuda" style="margin:0">Así queda${NOTIF_P&&NOTIF_P.p?`, con los datos de ${esc(nombreNatural(NOTIF_P.p.nom))}`:""}:</p>
@@ -3275,7 +3300,7 @@ function negritaNotif(){ const t=$("#notifEd"), o=$("#notifEdOk"); if(!t) return
  if(s!==par){ t.setSelectionRange(ps,pe); let hecho=false; try{ hecho=document.execCommand("insertText",false,s); }catch(e){}
   if(!hecho||t.value!==v.slice(0,ps)+s+v.slice(pe)) t.value=v.slice(0,ps)+s+v.slice(pe); }
  t.setSelectionRange(ps+ini[la],ps+fin[lb]); if(o) o.textContent=""; previaNotif(); }
-async function guardarNotif(v){ if(SOLO_VER()) return; M().notificacion=v; M().notifV=NOTIF_V; await guardarMeta(); pintarPerfil(); }
+async function guardarNotif(v){ if(SOLO_VER()) return; M().notificacion=v; M().notifV=NOTIF_V; const as=$("#notifAs"), fi=$("#notifFi"); if(as) M().notifAsunto=as.value.trim(); if(fi) M().notifFirma=fi.value.trim(); await guardarMeta(); pintarPerfil(); }
 /* La clave de la consulta. Los datos se publican cifrados con AES-GCM, con una llave que sale
    de la clave por PBKDF2: el archivo del R: no se puede leer sin ella. La clave no se guarda en
    ningún lado; se pide cada vez que se publica. */
@@ -4178,6 +4203,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  if(d.informe!=null){ MINM=d.informe; pintarMandar(); irA("#secMandar"); return; }
  // tocar un nombre de la tabla es «las personas de ahí»: con un organismo solo, su Excel
  if(d.verfuera!=null){ FILTRO.min=d.verfuera; FILTRO.r=d.verfuera==="-"||d.verfuera==="?"?rVacia():{p:"",a:"0",u:""}; FILTRO.grp=null; FILTRO.sit=""; FILTRO.q=""; $("#buscar").value=""; mostrarPersonas(); irA("#secPersonas"); return; }
+ if(d.cidi!=null){ copiarCidi(b); return; }
  if(d.tani!=null){ TAN.i=+d.tani; TAN.sel=""; TAN.f=""; TAN.ok=""; pintarTandas(); const nb=$(`[data-tani="${CSS.escape(d.tani)}"]`); if(nb) nb.focus(); return; }
  if(d.tanf!=null){ TAN.f=d.tanf; pintarTandas(); const nb=$(`[data-tanf="${CSS.escape(d.tanf)}"]`); if(nb) nb.focus(); return; }
  if(d.tansel!=null){ TAN.sel=d.tansel; TAN.ok=""; pintarTandas(); focoSig(); return; }
@@ -4210,6 +4236,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  else if(acc==="tanVolver"){ TAN.armar=false; pintarTandas(); }
  else if(acc==="tanSiguiente") tanMover(0);
  else if(acc==="tanDeshacer") tanDeshacer();
+ else if(acc==="tanGuardarFirma"){ const x=$("#tanFirmaEd"), v=x?x.value.trim():""; if(!editable()||!v){ if(x) x.focus(); return; } M().notifFirma=v; if(await guardarMeta()){ TAN.ok="Firma guardada: sale en todas las notificaciones."; } else { M().notifFirma=""; TAN.ok="No se pudo guardar la firma (el aviso de arriba dice por qué)."; } pintarTandas(); focoSig(); }
  else if(acc==="tanExcel") bajarTandas(null);
  else if(acc==="borrarNotif") borrarNotif();
  else if(acc==="editarNotif") editarNotif();
