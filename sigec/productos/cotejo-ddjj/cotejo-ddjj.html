@@ -2840,12 +2840,16 @@ const paraCidiCorto=t=>paraCidi(String(t||"").replace(/[‐-―−]/g,"-")).trim
 const asuntoCrudo=()=>{ const v=datosNotif().notifAsunto; return typeof v==="string"?v.trim():""; };
 const firmaCruda=()=>{ const v=datosNotif().notifFirma; return typeof v==="string"?v.trim():""; };
 const asuntoNotif=()=>paraCidiCorto(asuntoCrudo()||ASUNTO_DEF), firmaNotif=()=>paraCidiCorto(firmaCruda());
-async function copiarCidi(b){ const v=b.dataset.cidi==="asunto"?asuntoNotif():firmaNotif(); if(!v) return; const ok=await copiarRico(esc(v),v), t=b.textContent;
+/* El destinatario (Baltasar, 01/12/2026: «otro campo es el CUIT, porque siempre tenemos que ponerlo al principio, en
+   destinatarios»): el CUIL de la nómina, sólo los once números, arriba de todo. */
+const cuilCidi=p=>{ const d=String(p&&p.cuil||"").replace(/\D/g,""); return d.length===11?d:""; };
+async function copiarCidi(b){ const v=b.dataset.cidi==="cuit"?b.dataset.v||"":b.dataset.cidi==="asunto"?asuntoNotif():firmaNotif(); if(!v) return; const ok=await copiarRico(esc(v),v), t=b.textContent;
  b.textContent=ok?"✓ Copiado":"No se pudo copiar"; setTimeout(()=>{ if(b.isConnected) b.textContent=t; },1600); }
 // en la tanda, si falta la firma, se escribe ahí mismo
-function campoCidi(rot,k,modo){ const v=k==="asunto"?asuntoNotif():firmaNotif();
+function campoCidi(rot,k,modo,per){ const v=k==="cuit"?cuilCidi(per):k==="asunto"?asuntoNotif():firmaNotif();
+ if(!v&&k==="cuit") return `<div><p class="tan-rot">${rot}</p><p class="ayuda" style="margin:0">La nómina no trae su CUIL: buscalo en CiDi por el nombre o el DNI.</p></div>`;
  if(!v) return `<div><p class="tan-rot">${rot}</p>${modo==="tanda"&&editable()?`<div class="tan-campo"><input id="tanFirmaEd" class="tan-in" type="text" placeholder="${FIRMA_EJ}" aria-label="La firma"><button class="btn" type="button" data-acc="tanGuardarFirma">Guardar la firma</button></div><p class="ayuda" style="margin:4px 0 0">Se escribe una vez y queda para todas las notificaciones, en todas las computadoras.</p>`:`<p class="ayuda" style="margin:0">Falta escribir la firma${editable()?": en «Cambiar el texto»":""}.</p>`}</div>`;
- return `<div><p class="tan-rot">${rot}</p><div class="tan-campo"><div class="tan-val">${esc(v)}</div><button class="btn pri" type="button" data-cidi="${k}">Copiar</button></div></div>`; }
+ return `<div><p class="tan-rot">${rot}</p><div class="tan-campo"><div class="tan-val">${esc(v)}</div><button class="btn pri" type="button" data-cidi="${k}"${k==="cuit"?` data-v="${esc(v)}"`:""}>Copiar</button></div></div>`; }
 /* El texto de la notificación, el de la Escribanía (Baltasar, 25/11/2026: «cargalo en el cotejo»), con la firma de la
    escritura en el pedido y el artículo 6 al final, en letra chica (el párrafo que empieza con «>»). El primer párrafo
    lo arma {motivo} según el caso; para quien no presentó dice lo mismo que el texto de la escribana. */
@@ -3031,6 +3035,7 @@ function htmlNotificar(p,plantilla,editable){ NOTIF_P={p,plantilla,editable};
   ${htmlRegNotif(p,editable)}
   <div class="row"><span class="ayuda" style="margin:0">Trato</span><div class="seg seg-c" role="group" aria-label="Trato">${[["M","Señor"],["F","Señora"]].map(([k,n])=>`<button type="button" data-trato="${k}" aria-pressed="${(f?"F":"M")===k}">${n}</button>`).join("")}</div>${TRATO.has(p.nom)?"":`<span class="ayuda" style="margin:0">${p.nom.includes(",")?"sale del nombre de pila: si no es, se cambia acá":"el nombre no separa el apellido de los nombres: revisá el trato"}</span>`}</div>
   ${/\[[^\]]+\]/.test(t)?`<p class="ayuda" style="margin:0">Tiene partes entre corchetes para completar antes de mandarla.</p>`:""}
+  ${campoCidi("Destinatario (CUIL)","cuit","perfil",p)}
   ${campoCidi("Asunto","asunto","perfil")}
   <div class="carta" id="notifCarta">${cartaHtml(t)}</div><pre id="notifTxt" hidden>${esc(textoSolo(t))}</pre>
   <div class="row"><button class="btn pri" type="button" data-acc="copiarNotif">${notifDe(p).length?"Notificar de nuevo":"Copiar la notificación"}</button>${editable?`<button class="btn lnk sm" type="button" data-acc="editarNotif">Cambiar el texto</button>`:""}<span class="ayuda" id="notifOk" role="status" style="margin:0"></span></div>`+campoCidi("Firma","firma","perfil"); }
@@ -3135,7 +3140,8 @@ function htmlSig(S,E){ if(!S) return `<div class="tan-sig" id="tanSig"><h3>No qu
  let cuerpo;
  if(!pu) cuerpo=`<p style="margin:0">${S.k==="duda"?"Hasta decidirlo no se arma la notificación.":S.k==="ya"?`${S.txt}: no hay nada que notificarle.`:"Desde acá no se puede notificar."}</p>`;
  else { const t=textoNotif(p,plantillaNotif()), ed=editable(), hecha=S.k==="not";
-  cuerpo=`${campoCidi("Asunto","asunto","tanda")}
+  cuerpo=`${campoCidi("Destinatario (CUIL)","cuit","tanda",p)}
+  ${campoCidi("Asunto","asunto","tanda")}
   <div><p class="tan-rot">El texto de la notificación</p><div class="carta" aria-label="La notificación">${cartaHtml(t)}</div>
   <div class="tan-copiar"><span class="ayuda" style="margin:0">${hecha?"ya quedó anotada como notificada":ed?"queda anotada como notificada":SOLO_VER()?"con el perfil de Consulta no se anota":""}</span><button class="btn${hecha?"":" pri"}" type="button" data-tancopiar="${esc(S.x.c)}">${hecha?"Copiarla de nuevo":"Copiar la notificación"}</button></div>
   ${S.antes&&!hecha?`<p class="ayuda" style="margin:6px 0 0">Ya se ${esF(p)?"la":"lo"} había notificado el ${fechaDe(S.antes.t)}, antes de armar las tandas.</p>`:""}</div>
