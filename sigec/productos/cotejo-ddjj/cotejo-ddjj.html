@@ -558,6 +558,13 @@ details.q-der .q-t{left:auto;right:0}
 .tan-t button.tan-p:hover{text-decoration:underline}
 .tan-t small{display:block;color:var(--muted);font-size:12px}
 .tan-prev summary{cursor:pointer;padding:8px 0}
+.chip.t-venc,.t-venc{background:var(--mal);color:#fff}
+.badge.venc{background:var(--mal);color:#fff}
+.tan-ven{background:var(--mal-bg);border-left:5px solid var(--mal);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.tan-ven b{color:var(--mal)}
+.tan-ven.pv{background:var(--warn-bg);border-left-color:var(--warn)}
+.tan-ven.pv b{color:var(--warn)}
+.tan-fer summary{cursor:pointer;font-weight:600;color:var(--acento)}
 .tan-t tr.rev td{background:var(--warn-bg)}
 .tan-t tr.rev td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 .tan-t tr.rev small{color:var(--warn);font-weight:600}
@@ -1579,8 +1586,11 @@ function ponerTab(t){ TAB=t; document.querySelectorAll("[data-panel]").forEach(e
 function pintarPestanas(){ if(!hayDatos()) TAB="carga"; else if(!TAB) TAB="inicio"; ponerTab(TAB);
  const r=ACT.R, n=r&&editable()?r.propuestas.length+r.personas.filter(p=>p.revCargo||p.inconsist||p.dudaPoder).length:0, b=$("#pestN");
  b.textContent=n?nf(n):""; b.classList.toggle("oculto",!n); b.title=n?"Lo que falta decidir: coincidencias de nombre e inconsistencias":"";
- const T=hayDatos()&&enUltima()?tandasDeAhora():null, sn=T?T.g.flat().filter(x=>estadoTanda(x,T).k==="sin").length:0, bn=$("#pestNotif");
- bn.textContent=sn?nf(sn):""; bn.classList.toggle("oculto",!sn); bn.title=sn?"Sin notificar en las tandas":""; }
+ const V=vencidas(), sn=V.sin, bn=$("#pestNotif");
+ bn.textContent=V.ven?`${nf(V.ven)} ${V.ven===1?"vencida":"vencidas"}`:sn?nf(sn):""; bn.classList.toggle("oculto",!sn&&!V.ven); bn.classList.toggle("venc",!!V.ven); bn.title=V.ven?"Pasaron los 10 días hábiles y siguen sin presentar":sn?"Sin notificar en las tandas":"";
+ pintarBandas(); }
+function vencidas(){ const T=hayDatos()&&enUltima()?tandasDeAhora():null, o={sin:0,ven:0,pv:0,T}; if(!T) return o;
+ for(const x of T.g.flat()){ const e=estadoTanda(x,T); if(e.k==="sin") o.sin++; else if(e.k==="not"&&e.pl&&e.pl.k!=="ok") o[e.pl.k]++; } return o; }
 const enUltima=()=>!!ACT&&ACT.i===M().semanas.length-1;
 /* Sólo para ver (Baltasar, 28/10/2026: «que consulta sólo pueda ver»): quien entra al compartido con una cuenta de Ley
    Pierri de perfil Consulta ve todo —filtros, perfiles, el Excel, una copia de respaldo—, pero no carga listas, no
@@ -1645,6 +1655,7 @@ function pintarCab(){ const s=ACT.s;
  $("#chipSemana").textContent=s?"Semana del "+isoAFecha(s.s):"Sin listas cargadas"; }
 
 function pintarBandas(){ let h="";
+ const V=vencidas(); if(V.ven||V.pv) h+=`<div class="banda ${V.ven?"mal":"warn"}"><span><b>${V.ven?`${nf(V.ven)} ${V.ven===1?"persona notificada ya pasó":"personas notificadas ya pasaron"} los 10 días hábiles y ${V.ven===1?"sigue":"siguen"} sin presentar.`:""}</b>${V.pv?` ${nf(V.pv)} ${V.pv===1?"vence":"vencen"} en los próximos ${AVISO_D} días hábiles.`:""}</span><button class="btn sm" type="button" data-acc="verVencidas" data-q="${V.ven?"ven":"pv"}">${V.ven?"Ver las vencidas":"Ver las que vencen"}</button></div>`;
  if(DEMO) h+=`<div class="banda info"><span><b>Es un ejemplo, con personas y números inventados.</b> Se puede cargar, confirmar y descargar; no se guarda nada.</span><button class="btn sm" type="button" data-acc="salirDemo">Salir del ejemplo</button></div>`;
  if(conflicto&&!DEMO) h+=`<div class="banda mal"><span><b>Otra ventana del cotejo guardó cambios.</b> Lo último que se hizo en esta ventana no se guardó, para no pisar lo de la otra. Recargá para seguir con lo más nuevo.</span><button class="btn sm" type="button" data-acc="recargar">Recargar</button></div>`;
  if(sinGuardar&&!DEMO) h+=`<div class="banda mal"><span><b>Esta computadora no deja guardar.</b> Lo que se cargue se pierde al cerrar. Pasa en una ventana de incógnito o con los datos de sitio bloqueados.</span></div>`;
@@ -3019,8 +3030,8 @@ function notifDe(p){ const a=NOTIFS(); if(NOTIF_IDX.a!==a||NOTIF_IDX.n!==a.lengt
 const debeNotif=p=>p.cod[1]==="1"&&!p.sinNom&&!!motivoNotif(p);
 const puedeNotif=p=>enUltima()&&!!ACT.r&&!!ACT.r.L.a&&!!ACT.r.L.p&&!p.revCargo&&debeNotif(p);
 const haceDias=t=>{ const d=new Date(t), h=new Date(), n=Math.round((new Date(h.getFullYear(),h.getMonth(),h.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/86400000); return n<=0?"hoy":n===1?"ayer":`hace ${nf(n)} días`; };
-function notifTxt(p){ const rs=notifDe(p); if(!rs.length) return ""; const u=rs[rs.length-1];
- return `Notificad${esF(p)?"a":"o"} ${haceDias(u.t)} · ${fechaDe(u.t)}${rs.length>1?` · ${nf(rs.length)} veces`:""}`; }
+function notifTxt(p){ const rs=notifDe(p); if(!rs.length) return ""; const u=rs[rs.length-1], pl=debeNotif(p)?plazoDe(u):null;
+ return `Notificad${esF(p)?"a":"o"} ${haceDias(u.t)} · ${fechaDe(u.t)}${rs.length>1?` · ${nf(rs.length)} veces`:""}${pl?pl.k==="ven"?` · vencido el ${fechaDe(pl.v)}`:` · vence el ${fechaDe(pl.v)}`:""}`; }
 const MIAS=new Set(); // las anotadas desde esta ventana: «No la mandé» borra sólo una de esas
 async function anotarNotif(p){ if(!editable()) return false; const q=quienRevisa(), v={k:nuevoId(),p:claveNotif(p),t:new Date().toISOString(),quien:q||""};
  NOTIFS().push(v); if(!(await guardarMeta())){ const a=NOTIFS(), i=a.indexOf(v); if(i>=0) a.splice(i,1); return null; } MIAS.add(v.k); return true; }
@@ -3098,13 +3109,37 @@ let TAN_IDX={R:null,m:new Map()};
 function personaDeClave(c){ const R=ACT&&ACT.R; if(!R) return null; if(TAN_IDX.R!==R){ const m=new Map();
   for(const p of R.personas) for(const k of clavesNotif(p)){ const o=m.get(k); if(!o||o.cod[1]!=="1"&&p.cod[1]==="1") m.set(k,p); } TAN_IDX={R,m}; }
  return TAN_IDX.m.get(c)||null; }
+/* Los 10 días hábiles (Baltasar, 01/12/2026: «que el sistema nos indique cuando hayan pasado esos diez días hábiles»;
+   «empieza a correr el plazo desde el día próximo al que se mandó, y días hábiles»; la lámina N). Desde el día hábil
+   siguiente al de la última notificación, diez días de lunes a viernes sin feriados. Vencido: pasaron y sigue debiendo;
+   por vencer: le quedan tres días hábiles o menos. Los feriados son un dato que se corrige en «Notificar» («Cómo se
+   cuentan los 10 días hábiles»): la lista de abajo es la inicial, armada con la Ley 27.399 y lo publicado para 2026,
+   sin la página oficial a la vista; las de 2027 que se trasladan están por decreto y hay que confirmarlas. */
+const PLAZO_D=10, AVISO_D=3;
+const FERIADOS_DEF=["2026-01-01","2026-02-16","2026-02-17","2026-03-23","2026-03-24","2026-04-02","2026-04-03","2026-05-01","2026-05-25","2026-06-15","2026-06-20","2026-07-09","2026-07-10","2026-08-17","2026-10-12","2026-11-23","2026-12-07","2026-12-08","2026-12-25",
+ "2027-01-01","2027-02-08","2027-02-09","2027-03-24","2027-03-25","2027-03-26","2027-04-02","2027-05-01","2027-05-25","2027-06-20","2027-07-09","2027-12-08","2027-12-25"];
+const isoD=d=>`${d.getFullYear()}-${dos(d.getMonth()+1)}-${dos(d.getDate())}`;
+let FER_C={k:null,s:null};
+function feriados(){ const v=M().feriados, k=JSON.stringify(v||null); if(FER_C.k!==k) FER_C={k,s:new Set(Array.isArray(v)?v.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)):FERIADOS_DEF)}; return FER_C.s; }
+const esHabil=(d,F)=>{ const w=d.getDay(); return w!==0&&w!==6&&!F.has(isoD(d)); };
+const mediodia=t=>{ const d=new Date(t); d.setHours(12,0,0,0); return d; };
+// los días hábiles después de a, hasta b inclusive
+function habiles(a,b){ const F=feriados(), d=mediodia(a), h=mediodia(b); let n=0; while(d<h){ d.setDate(d.getDate()+1); if(esHabil(d,F)) n++; } return n; }
+function plazoDe(u){ if(!u||isNaN(new Date(u.t))) return null; const F=feriados(), d=mediodia(u.t); let n=0, desde=null;
+ while(n<PLAZO_D){ d.setDate(d.getDate()+1); if(esHabil(d,F)){ n++; if(!desde) desde=new Date(d); } }
+ const hoy=mediodia(new Date()); if(hoy>d) return {k:"ven",v:d,desde,atraso:habiles(d,hoy)};
+ const f=habiles(hoy,d); return {k:f<=AVISO_D?"pv":"ok",v:d,desde,faltan:f}; }
+const dm=d=>`${dos(d.getDate())}/${dos(d.getMonth()+1)}`;
 // cómo está cada una de la tanda: notificada quiere decir después de armar las tandas
 function estadoTanda(x,T){ const p=personaDeClave(x.c);
  if(!p||p.cod[1]!=="1"||p.sinNom) return {k:"ya",txt:"Ya no está en la nómina",cls:"t-neutro",p};
  if(p.revCargo) return {k:"duda",txt:"Falta decidir su DDJJ",cls:"t-warn",p};
  if(!debeNotif(p)) return {k:"ya",txt:"Ya no debe",cls:"t-ok",p};
  const rs=notifDe(p), u=rs[rs.length-1];
- if(u&&u.t>=T.t) return {k:"not",txt:`Notificad${esF(p)?"a":"o"} el ${fechaDe(u.t)}`,cls:"t-info",p,u};
+ if(u&&u.t>=T.t){ const pl=plazoDe(u);
+  if(pl&&pl.k==="ven") return {k:"not",txt:`Vencido el ${dm(pl.v)}`,cls:"t-venc",p,u,pl};
+  if(pl&&pl.k==="pv") return {k:"not",txt:pl.faltan?`Vence el ${dm(pl.v)}`:"Vence hoy",cls:"t-warn",p,u,pl};
+  return {k:"not",txt:`Notificad${esF(p)?"a":"o"} el ${dm(new Date(u.t))}${pl?` · vence ${dm(pl.v)}`:""}`,cls:"t-info",p,u,pl}; }
  return {k:"sin",txt:"Sin notificar",cls:"t-mal",p,antes:u||null}; }
 const cuentaTxt=G=>G.length?`→ <b>${G.length===1?"1 tanda":nf(G.length)+" tandas"}</b> <span class="ayuda" style="margin:0">de ${yL(G.map(g=>nf(g.length)))}</span>`:"";
 const botonArmar=(G,T)=>T?"Armarlas de nuevo":G.length===1?"Armar la tanda":`Armar las ${nf(G.length)} tandas`;
@@ -3131,41 +3166,47 @@ async function armarTandas(){ if(!editable()) return; const L=deudores(); if(!L.
  if(!(await guardarMeta())){ a.length=0; a.push(...antes); TAN.ok="No se pudieron guardar las tandas: el aviso de arriba dice por qué."; pintarTandas(); return; }
  TAN=Object.assign(TAN,{i:0,f:"",sel:"",armar:false,ok:""}); pintarPestanas(); const h=$("#tanT"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); } }
 // la que está a la derecha: la elegida, o la primera sin notificar
-function tanElegida(E){ return E.find(e=>e.x.c===TAN.sel)||E.find(e=>e.k==="sin")||null; }
+const esVen=e=>e.k==="not"&&e.pl&&e.pl.k==="ven";
+function tanElegida(E){ return E.find(e=>e.x.c===TAN.sel)||(TAN.f==="ven"?E.find(esVen):null)||E.find(e=>e.k==="sin")||null; }
 function htmlSig(S,E){ if(!S) return `<div class="tan-sig" id="tanSig"><h3>No queda nadie sin notificar en esta tanda</h3><p class="ayuda" style="margin:0">Las que siguen debiendo se pueden notificar de nuevo desde la lista.</p></div>`;
  const p=S.p, pos=E.indexOf(S)+1, pu=!!p&&puedeNotif(p), nom=p?p.nom:S.x.n;
  const nav=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn lnk sm" type="button" data-tannav="-1" aria-label="La anterior de la tanda">‹ Anterior</button><span class="ayuda" style="margin:0">${nf(pos)} de ${nf(E.length)}</span><button class="btn lnk sm" type="button" data-tannav="1" aria-label="La siguiente de la tanda">Siguiente ›</button></div>`;
  const cab=`<div><h3>${esc(nom)}</h3><span class="ayuda" style="margin:0">${esc([p&&p.dni?"DNI "+fmtDni(p.dni):"",p?p.jurs.join(" · "):""].filter(Boolean).join(" · "))}</span> <span class="chip ${S.cls}">${esc(S.txt)}</span></div>`;
- const rv=S.k!=="ya"&&revisarTxt(p), aviso=rv?`<div class="tan-rev"><b>⚠ Revisar antes de notificar.</b> ${esc(rv)}. <button class="btn lnk sm" type="button" data-perfil="${esc(p.rep)}">Abrir su perfil</button></div>`:"";
+ const pl=S.k==="not"&&S.pl, avPl=pl&&pl.k!=="ok"?`<div class="tan-ven${pl.k==="pv"?" pv":""}"><b>${pl.k==="ven"?`Vencido el ${fechaDe(pl.v)}: sigue sin presentar.`:pl.faltan?`Vence el ${fechaDe(pl.v)}: ${pl.faltan===1?"queda 1 día hábil":`quedan ${pl.faltan} días hábiles`}.`:`Vence hoy, ${fechaDe(pl.v)}.`}</b> Se ${esF(p)?"la":"lo"} notificó el ${fechaDe(S.u.t)}; los 10 días hábiles corren del ${fechaDe(pl.desde)} al ${fechaDe(pl.v)}${pl.k==="ven"?`. Van ${pl.atraso===1?"1 día hábil":pl.atraso+" días hábiles"} de atraso.`:"."}</div>`:"";
+ const rv=S.k!=="ya"&&revisarTxt(p), aviso=avPl+(rv?`<div class="tan-rev"><b>⚠ Revisar antes de notificar.</b> ${esc(rv)}. <button class="btn lnk sm" type="button" data-perfil="${esc(p.rep)}">Abrir su perfil</button></div>`:"");
  let cuerpo;
  if(!pu) cuerpo=`<p style="margin:0">${S.k==="duda"?"Hasta decidirlo no se arma la notificación.":S.k==="ya"?`${S.txt}: no hay nada que notificarle.`:"Desde acá no se puede notificar."}</p>`;
  else { const t=textoNotif(p,plantillaNotif()), ed=editable(), hecha=S.k==="not";
   cuerpo=`${campoCidi("Destinatario (CUIL)","cuit","tanda",p)}
   ${campoCidi("Asunto","asunto","tanda")}
   <div><p class="tan-rot">El texto de la notificación</p><div class="carta" aria-label="La notificación">${cartaHtml(t)}</div>
-  <div class="tan-copiar"><span class="ayuda" style="margin:0">${hecha?"ya quedó anotada como notificada":ed?"queda anotada como notificada":SOLO_VER()?"con el perfil de Consulta no se anota":""}</span><button class="btn${hecha?"":" pri"}" type="button" data-tancopiar="${esc(S.x.c)}">${hecha?"Copiarla de nuevo":"Copiar la notificación"}</button></div>
+  <div class="tan-copiar"><span class="ayuda" style="margin:0">${hecha&&pl&&pl.k==="ven"?"notificarla de nuevo vuelve a contar los 10 días":hecha?"ya quedó anotada como notificada":ed?"queda anotada como notificada":SOLO_VER()?"con el perfil de Consulta no se anota":""}</span><button class="btn${hecha?"":" pri"}" type="button" data-tancopiar="${esc(S.x.c)}">${hecha?"Copiarla de nuevo":"Copiar la notificación"}</button></div>
   ${S.antes&&!hecha?`<p class="ayuda" style="margin:6px 0 0">Ya se ${esF(p)?"la":"lo"} había notificado el ${fechaDe(S.antes.t)}, antes de armar las tandas.</p>`:""}</div>
   ${campoCidi("Firma","firma","tanda")}
-  ${hecha?`<div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button class="btn pri" type="button" data-acc="tanSiguiente">La siguiente sin notificar</button>${ed&&puedeDeshacer(S.u)?`<button class="btn lnk sm" type="button" data-acc="tanDeshacer">Al final no se notificó</button>`:""}</div>`:""}`; }
+  ${hecha?`<div class="row" style="border-top:1px solid var(--line);padding-top:12px">${TAN.f==="ven"?`<button class="btn pri" type="button" data-acc="tanSiguienteVen">La siguiente vencida</button>`:`<button class="btn pri" type="button" data-acc="tanSiguiente">La siguiente sin notificar</button>`}${ed&&puedeDeshacer(S.u)?`<button class="btn lnk sm" type="button" data-acc="tanDeshacer">Al final no se notificó</button>`:""}</div>`:""}`; }
  return `<div class="tan-sig" id="tanSig">${nav}${cab}${aviso}${cuerpo}<p class="ayuda" id="tanOk" role="status" style="margin:0">${esc(TAN.ok)}</p></div>`; }
 function htmlTanda(T){ const i=Math.min(TAN.i,T.g.length-1), puede=editable(), E=T.g[i].map(x=>Object.assign({x},estadoTanda(x,T)));
- const c={sin:0,duda:0,not:0,ya:0}; E.forEach(e=>{ c[e.k]++; });
+ const c={sin:0,duda:0,not:0,ya:0,ven:0,pv:0}; E.forEach(e=>{ c[e.k]++; if(e.pl&&e.k==="not"&&e.pl.k!=="ok") c[e.pl.k]++; });
  const pc=v=>E.length?(100*v/E.length).toFixed(1)+"%":"0";
- const F=[["","Todas",E.length],["sin","Sin notificar",c.sin],...(c.duda?[["duda","Por revisar",c.duda]]:[]),["not","Notificadas",c.not],["ya","Ya no deben",c.ya]];
- const ver=E.filter(e=>!TAN.f||e.k===TAN.f), S=tanElegida(E);
+ const F=[["","Todas",E.length],["sin","Sin notificar",c.sin],...(c.duda?[["duda","Por revisar",c.duda]]:[]),["not","Notificadas",c.not],...(c.ven?[["ven","Vencidas",c.ven]]:[]),...(c.pv?[["pv","Por vencer",c.pv]]:[]),["ya","Ya no deben",c.ya]];
+ const ver=E.filter(e=>!TAN.f||(TAN.f==="ven"||TAN.f==="pv"?e.k==="not"&&e.pl&&e.pl.k===TAN.f:e.k===TAN.f)), S=tanElegida(E);
  return `<div class="tan-tabs" role="group" aria-label="Las tandas">${T.g.map((g,j)=>`<button type="button" data-tani="${j}" aria-pressed="${j===i}">Tanda ${j+1} · ${nf(g.length)}</button>`).join("")}<span class="ayuda" style="margin:0 0 0 auto">Armadas el ${fechaDe(T.t)}${T.quien?" por "+esc(T.quien):""}</span><button class="btn sm" type="button" data-acc="tanExcel">Bajar el Excel de las ${T.g.length===1?"tanda":nf(T.g.length)+" tandas"}</button>${puede?`<button class="btn lnk sm" type="button" data-acc="tanArmar">Volver a armarlas</button>`:""}</div>
  <div class="tan-res"><div style="flex:1 1 300px"><div class="row"><h2 id="tanT" style="margin:0">Tanda ${i+1}</h2><button class="btn sm" type="button" data-tanexcel="${i}">Bajar el Excel de la tanda ${i+1}</button></div><div class="tan-barra" role="img" aria-label="${nf(c.not)} notificadas, ${nf(c.ya)} ya no deben y ${nf(c.sin)} sin notificar"><i style="width:${pc(c.not)};background:var(--acento)"></i><i style="width:${pc(c.ya)};background:var(--ok)"></i></div><span class="ayuda" style="margin:0">${nf(c.not)} notificadas · ${nf(c.ya)} ya no deben · ${nf(c.sin)} sin notificar${c.duda?` · ${nf(c.duda)} por revisar`:""}</span></div>
  <div class="tan-num"><div><span>Sin notificar</span><b>${nf(c.sin)}</b></div>${c.duda?`<div><span>Por revisar</span><b style="color:var(--warn)">${nf(c.duda)}</b></div>`:""}<div><span>Notificadas, siguen debiendo</span><b>${nf(c.not)}</b></div><div><span>Ya no deben</span><b style="color:var(--ok)">${nf(c.ya)}</b></div></div></div>
- <div class="tan-grid"><div><div class="row" style="margin-bottom:8px" role="group" aria-label="Cuáles ver">${F.map(([k,n,v])=>`<button type="button" class="chip ${TAN.f===k?"t-info":"t-neutro"}" data-tanf="${k}" aria-pressed="${TAN.f===k}">${n} · ${nf(v)}</button>`).join("")}</div>
+ <div class="tan-grid"><div><div class="row" style="margin-bottom:8px" role="group" aria-label="Cuáles ver">${F.map(([k,n,v])=>`<button type="button" class="chip ${TAN.f===k?(k==="ven"?"t-venc":"t-info"):k==="ven"?"t-mal":k==="pv"?"t-warn":"t-neutro"}" data-tanf="${k}" aria-pressed="${TAN.f===k}">${n} · ${nf(v)}</button>`).join("")}</div>
  <div class="scroll-x"><table class="tan-t"><thead><tr><th>Orden</th><th>Persona</th><th>Qué debe</th><th>Estado</th></tr></thead><tbody>${ver.map(e=>{ const rv=e.k!=="ya"&&revisarTxt(e.p); return `<tr class="${e===S?"sel":""}${e.k==="ya"?" ya":""}${rv?" rev":""}"><td>${nf(E.indexOf(e)+1)}</td><td><button type="button" class="tan-p" data-tansel="${esc(e.x.c)}" aria-current="${e===S}">${esc(e.p?e.p.nom:e.x.n)}</button>${rv?`<small>⚠ ${esc(rv)}</small>`:""}</td><td>${e.p&&(debeNotif(e.p)||e.p.revCargo)?esc(queDebe(e.p)):"—"}</td><td><span class="chip ${e.cls}">${esc(e.txt)}</span>${e.antes?`<small>antes, el ${fechaDe(e.antes.t)}</small>`:""}</td></tr>`; }).join("")||`<tr><td colspan="4" class="ayuda">No hay nadie así en esta tanda.</td></tr>`}</tbody></table></div></div>
- ${htmlSig(S,E)}</div>`; }
+ ${htmlSig(S,E)}</div>
+ ${htmlFeriados()}`; }
+function htmlFeriados(){ const F=[...feriados()].sort(), ed=editable();
+ return `<details class="tan-fer"><summary>Cómo se cuentan los 10 días hábiles</summary><p class="ayuda" style="margin:6px 0">Desde el día hábil siguiente al de la última notificación: diez días de lunes a viernes, sin feriados. Si se la notifica de nuevo, se cuenta desde esa. Si presenta, deja de figurar. Avisa en naranja cuando faltan ${AVISO_D} días hábiles o menos. No cuentan estos días${ed?" (uno por renglón, día/mes/año; se pueden sumar asuetos)":""}:</p>
+ ${ed?`<textarea id="tanFer" class="notif-ed" style="min-height:120px" aria-label="Los días que no cuentan">${F.map(x=>x.split("-").reverse().join("/")).join("\n")}</textarea><div class="row" style="margin-top:6px"><button class="btn" type="button" data-acc="tanGuardarFer">Guardar los días</button>${Array.isArray(M().feriados)?`<button class="btn lnk sm" type="button" data-acc="tanFerDef">Volver a la lista inicial</button>`:""}</div>`:`<p style="margin:0">${F.map(x=>x.split("-").reverse().join("/")).join(" · ")}</p>`}</details>`; }
 /* El Excel de Notificar (Baltasar, 26/11/2026: «que se pueda descargar el listado de Excel en notificar también y en
    cada uno de ellos»): uno con todas las tandas, una hoja por tanda, y uno por tanda. Antes de armarlas, el de la
    vista previa. Cada hoja, en el orden de la tanda: quién es, qué debe, la última DDJJ, cómo está y cuándo se lo
    notificó. Arriba, la hoja «Datos»: de qué fecha son las listas y cuándo se armaron las tandas. */
-const C_TANDA=[["Orden",8,"num"],["CUIL",15],["DNI",12],["Apellido y nombre",34],["Organismo",40],["Cargo",34],["Qué debe",26],["Última DDJJ",13,"fecha"],["Semanas debiendo",11,"auto"],["Estado",30],["Última notificación",13,"fecha"],["La anotó",20],["Por revisar",50]];
+const C_TANDA=[["Orden",8,"num"],["CUIL",15],["DNI",12],["Apellido y nombre",34],["Organismo",40],["Cargo",34],["Qué debe",26],["Última DDJJ",13,"fecha"],["Semanas debiendo",11,"auto"],["Estado",30],["Última notificación",13,"fecha"],["La anotó",20],["Vence el",13,"fecha"],["Vencido",9],["Por revisar",50]];
 function filaTanda(x,i,T){ const e=T?estadoTanda(x,T):{p:personaDeClave(x.c),txt:"Todavía no se armó"}, p=e.p, u=p?ultimaDDJJ(p):{f:""}, s=p?semanasDebiendo(p):{n:"",todas:false}, rs=p?notifDe(p):[], n=rs[rs.length-1];
- return [i+1,p?p.cuil||"":"",p?p.dni||"":"",p?p.nom:x.n,p?p.jurs.join(" · "):"",p?p.cargos.join(" · "):"",p&&(debeNotif(p)||p.revCargo)?queDebe(p):"",u.f||"Ninguna",s.todas?`${s.n} o más`:s.n,e.txt+(e.antes?` (se ${p&&esF(p)?"la":"lo"} notificó antes de armar las tandas)`:""),n?fechaDe(n.t):"",n?n.quien||"":"",p?revisarTxt(p):""]; }
+ return [i+1,p?p.cuil||"":"",p?p.dni||"":"",p?p.nom:x.n,p?p.jurs.join(" · "):"",p?p.cargos.join(" · "):"",p&&(debeNotif(p)||p.revCargo)?queDebe(p):"",u.f||"Ninguna",s.todas?`${s.n} o más`:s.n,e.txt+(e.antes?` (se ${p&&esF(p)?"la":"lo"} notificó antes de armar las tandas)`:""),n?fechaDe(n.t):"",n?n.quien||"":"",...(pl=>[pl?fechaDe(pl.v):"",pl?(pl.k==="ven"?"Sí":"No"):""])(n&&p&&debeNotif(p)?plazoDe(n):null),p?revisarTxt(p):""]; }
 function hojasTandas(G,T,solo){ const datos=datosDeFecha(null).slice();
  datos.push(["",""],["Notificar por tandas",T?`armadas el ${fechaHora(T.t)}${T.quien?" por "+T.quien:""}, de ${nf(T.tam||50)}`:"vista previa: todavía no se armaron"]);
  G.forEach((g,j)=>{ if(solo==null||solo===j) datos.push([`Tanda ${j+1}`,`${nf(g.length)} ${g.length===1?"persona":"personas"}`]); });
@@ -3183,8 +3224,8 @@ function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos(
 function focoSig(){ const s=$("#tanSig"); if(!s) return; s.scrollIntoView({block:"nearest"}); const b=s.querySelector('[data-acc="tanSiguiente"]')||s.querySelector("[data-tancopiar]")||s.querySelector("#tanFirmaEd"); if(b) b.focus({preventScroll:true}); }
 function tanEstados(){ const T=tandasDeAhora(); if(!T) return null; const i=Math.min(TAN.i,T.g.length-1); return {T,E:T.g[i].map(x=>Object.assign({x},estadoTanda(x,T)))}; }
 // d: -1 la anterior, 1 la siguiente (todas); 0, la siguiente sin notificar
-function tanMover(d){ const z=tanEstados(); if(!z) return; const E=z.E, S=tanElegida(E), i=S?E.indexOf(S):-1; let n=null;
- if(d) n=E[(i+d+E.length)%E.length]; else { for(let k=1;k<=E.length;k++){ const e=E[(i+k)%E.length]; if(e.k==="sin"){ n=e; break; } } }
+function tanMover(d,ven){ const z=tanEstados(); if(!z) return; const E=z.E, S=tanElegida(E), i=S?E.indexOf(S):-1; let n=null;
+ if(d) n=E[(i+d+E.length)%E.length]; else { for(let k=1;k<=E.length;k++){ const e=E[(i+k)%E.length]; if(ven?esVen(e):e.k==="sin"){ n=e; break; } } }
  TAN.sel=n?n.x.c:(S?S.x.c:""); TAN.ok=""; pintarTandas(); if(!n&&!d){ TAN.sel=""; pintarTandas(); } focoSig(); }
 async function tanCopiar(c){ const p=personaDeClave(c); if(!p||!puedeNotif(p)) return; const {ok,an}=await copiarNotifDe(p);
  TAN.sel=c; TAN.ok=ok?"Copiada: pegala en la notificación de CiDi."+yaAnotada(p,an):"El navegador no dejó copiar: abrí su perfil y copiala desde ahí.";
@@ -4242,6 +4283,11 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  else if(acc==="tanVolver"){ TAN.armar=false; pintarTandas(); }
  else if(acc==="tanSiguiente") tanMover(0);
  else if(acc==="tanDeshacer") tanDeshacer();
+ else if(acc==="tanSiguienteVen") tanMover(0,true);
+ else if(acc==="verVencidas"){ const V=vencidas(), q=b.dataset.q||"ven"; if(!V.T) return; const j=V.T.g.findIndex(g=>g.some(x=>{ const e=estadoTanda(x,V.T); return e.k==="not"&&e.pl&&e.pl.k===q; })); TAN=Object.assign(TAN,{i:Math.max(0,j),f:q,sel:"",armar:false,ok:""}); ponerTab("notificar"); const h=$("#tanT"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); } }
+ else if(acc==="tanGuardarFer"){ const x=$("#tanFer"); if(!x||!editable()) return; const L=x.value.split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean), out=[], mal=[]; for(const v of L){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); if(m) out.push(`${m[3]}-${dos(m[2])}-${dos(m[1])}`); else mal.push(v); }
+  if(mal.length){ TAN.ok=`No se entiende: ${mal.slice(0,3).join(", ")}. Va uno por renglón, como 08/12/2026.`; pintarTandas(); return; } const antes=M().feriados; M().feriados=[...new Set(out)].sort(); if(!(await guardarMeta())){ M().feriados=antes; TAN.ok="No se pudieron guardar los días."; } else TAN.ok="Guardados los días que no cuentan."; pintarPestanas(); }
+ else if(acc==="tanFerDef"){ if(!editable()) return; const antes=M().feriados; delete M().feriados; if(!(await guardarMeta())) M().feriados=antes; pintarPestanas(); }
  else if(acc==="tanGuardarFirma"){ const x=$("#tanFirmaEd"), v=x?x.value.trim():""; if(!editable()||!v){ if(x) x.focus(); return; } M().notifFirma=v; if(await guardarMeta()){ TAN.ok="Firma guardada: sale en todas las notificaciones."; } else { M().notifFirma=""; TAN.ok="No se pudo guardar la firma (el aviso de arriba dice por qué)."; } pintarTandas(); focoSig(); }
  else if(acc==="tanExcel") bajarTandas(null);
  else if(acc==="borrarNotif") borrarNotif();
