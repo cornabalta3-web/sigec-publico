@@ -1604,8 +1604,8 @@ function pintarPestanas(){ if(!hayDatos()) TAB="carga"; else if(!TAB) TAB="inici
  const V=vencidas(), sn=V.sin, bn=$("#pestNotif");
  bn.textContent=V.ven?`${nf(V.ven)} ${V.ven===1?"vencida":"vencidas"}`:sn?nf(sn):""; bn.classList.toggle("oculto",!sn&&!V.ven); bn.classList.toggle("venc",!!V.ven); bn.title=V.ven?"Pasaron los 10 días hábiles y siguen sin presentar":sn?"Sin notificar en las tandas":"";
  pintarBandas(); }
-function vencidas(){ const T=hayDatos()&&enUltima()?tandasDeAhora():null, o={sin:0,ven:0,pv:0,T}; if(!T) return o;
- o.cum=0; for(const x of T.g.flat()){ const e=estadoTanda(x,T); if(e.k==="cum") o.cum++; if(e.k==="sin") o.sin++; else if(e.k==="not"&&e.pl&&e.pl.k!=="ok") o[e.pl.k]++; } return o; }
+function vencidas(){ const T=hayDatos()&&enUltima()?tandasDeAhora():null, o={sin:0,ven:0,pv:0,venF:0,T}; if(!T) return o;
+ o.cum=0; for(const x of T.g.flat()){ const e=estadoTanda(x,T); if(e.k==="cum") o.cum++; if(e.k==="sin") o.sin++; else if(e.k==="not"&&e.pl&&e.pl.k!=="ok"){ o[e.pl.k]++; if(e.pl.k==="ven"&&e.pl.firma) o.venF++; } } return o; }
 const enUltima=()=>!!ACT&&ACT.i===M().semanas.length-1;
 /* Sólo para ver (Baltasar, 28/10/2026: «que consulta sólo pueda ver»): quien entra al compartido con una cuenta de Ley
    Pierri de perfil Consulta ve todo —filtros, perfiles, el Excel, una copia de respaldo—, pero no carga listas, no
@@ -1670,7 +1670,7 @@ function pintarCab(){ const s=ACT.s;
  $("#chipSemana").textContent=s?"Semana del "+isoAFecha(s.s):"Sin listas cargadas"; }
 
 function pintarBandas(){ let h="";
- const V=vencidas(); if(V.ven||V.pv) h+=`<div class="banda ${V.ven?"mal":"warn"}"><span><b>${V.ven?`${nf(V.ven)} ${V.ven===1?"persona notificada ya pasó":"personas notificadas ya pasaron"} los 10 días hábiles y ${V.ven===1?"sigue":"siguen"} sin presentar.`:""}</b>${V.pv?` ${nf(V.pv)} ${V.pv===1?"vence":"vencen"} en los próximos ${AVISO_D} días hábiles.`:""}${V.cum?` ${nf(V.cum)} ${V.cum===1?"mandó el formulario y todavía no firmó":"mandaron el formulario y todavía no firmaron"}.`:""}</span><span class="row" style="gap:6px"><button class="btn sm" type="button" data-acc="verVencidas" data-q="${V.ven?"ven":"pv"}">${V.ven?"Ver las vencidas":"Ver las que vencen"}</button>${V.ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}</span></div>`;
+ const V=vencidas(); if(V.ven||V.pv) h+=`<div class="banda ${V.ven?"mal":"warn"}"><span><b>${V.ven?`${nf(V.ven)} ${V.ven===1?"persona notificada está vencida":"personas notificadas están vencidas"}${V.venF?` (${V.venF===V.ven?(V.ven===1?"mandó":"todas mandaron"):nf(V.venF)+(V.venF===1?" mandó":" mandaron")} el formulario y no ${V.venF===1?"firmó":"firmaron"} en el plazo)`:""}.`:""}</b>${V.pv?` ${nf(V.pv)} ${V.pv===1?"vence":"vencen"} en los próximos ${AVISO_D} días hábiles.`:""}${V.cum?` ${nf(V.cum)} ${V.cum===1?"mandó el formulario y todavía no firmó":"mandaron el formulario y todavía no firmaron"}.`:""}</span><span class="row" style="gap:6px"><button class="btn sm" type="button" data-acc="verVencidas" data-q="${V.ven?"ven":"pv"}">${V.ven?"Ver las vencidas":"Ver las que vencen"}</button>${V.ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}</span></div>`;
  if(DEMO) h+=`<div class="banda info"><span><b>Es un ejemplo, con personas y números inventados.</b> Se puede cargar, confirmar y descargar; no se guarda nada.</span><button class="btn sm" type="button" data-acc="salirDemo">Salir del ejemplo</button></div>`;
  if(conflicto&&!DEMO) h+=`<div class="banda mal"><span><b>Otra ventana del cotejo guardó cambios.</b> Lo último que se hizo en esta ventana no se guardó, para no pisar lo de la otra. Recargá para seguir con lo más nuevo.</span><button class="btn sm" type="button" data-acc="recargar">Recargar</button></div>`;
  if(sinGuardar&&!DEMO) h+=`<div class="banda mal"><span><b>Esta computadora no deja guardar.</b> Lo que se cargue se pierde al cerrar. Pasa en una ventana de incógnito o con los datos de sitio bloqueados.</span></div>`;
@@ -3199,7 +3199,9 @@ function estadoTanda(x,T){ const p=personaDeClave(x.c);
  const rs=notifDe(p), u=rs[rs.length-1];
  const ci=segDe(p,"cita"), cu=cumplioDe(p,T), o=esF(p)?"a":"o", notif=!!u&&u.t>=T.t;
  if(ci&&ci.f>=hoyIso()) return {k:"cit",txt:`Citad${o} para el ${dm(new Date(ci.f+"T12:00"))}${ci.h?" "+ci.h:""}`,cls:"t-vio",p,u,ci,cu};
- if(cu){ const pf=plazoDe({t:cu.f+"T12:00"},plazoFirmaD()), noVino=ci?` · citad${o} el ${dm(new Date(ci.f+"T12:00"))}, no vino`:"";
+ // el plazo para firmar corre desde lo último: el formulario o la notificación (si mandó el formulario en octubre y
+ // se lo notificó en noviembre, no vence a los dos días de notificarlo)
+ if(cu){ const desdeF=notif&&isoD(new Date(u.t))>cu.f?u.t:cu.f+"T12:00", pf=plazoDe({t:desdeF},plazoFirmaD()), noVino=ci?` · citad${o} el ${dm(new Date(ci.f+"T12:00"))}, no vino`:"";
   if(pf.k!=="ven") return {k:"cum",txt:`Mandó el formulario el ${dm(new Date(cu.f+"T12:00"))} · falta firmar${noVino}`,cls:noVino?"t-warn":"t-ok",p,u,cu,ci,pf};
   if(notif) return {k:"not",txt:`Vencido el ${dm(pf.v)} · mandó el formulario y no firmó`,cls:"t-venc",p,u,cu,ci,pl:Object.assign({},pf,{firma:true})};
   return {k:"sin",txt:"Sin notificar",cls:"t-mal",p,antes:u||null,cu,ci,pf,nota:`Mandó el formulario el ${isoAF(cu.f)} y no firmó en ${plazoFirmaD()} días hábiles: notificar`}; }
@@ -3235,7 +3237,7 @@ async function armarTandas(){ if(!editable()) return; const L=deudores(); if(!L.
 // lo que hizo después de la notificación: el formulario, la cita y la firma
 function htmlSeg(S){ const p=S.p; if(!p||!(debeNotif(p)||p.revCargo)||S.k==="ya") return ""; const ed=editable(), cu=S.cu||cumplioDe(p,tandasDeAhora()), ci=S.ci||segDe(p,"cita"), fr=formDe(p);
  const paso=(hecho,tit,det,acc)=>`<div class="sgm-paso${hecho?" hecho":""}"><span class="sgm-o" aria-hidden="true">${hecho?"✓":""}</span><div class="sgm-t"><b>${tit}</b>${det?`<span>${det}</span>`:""}</div>${acc||""}</div>`;
- const fForm=cu?`${cu.de==="listado"?`En el listado de asignadas, «${esc(cu.r.nom)}», asignada el ${isoAF(cu.f)}`:`El ${isoAF(cu.f)}${cu.s.quien?`, lo anotó ${esc(cu.s.quien)}`:""}`}: falta que firme. Tiene ${plazoFirmaD()} días hábiles, hasta el ${fechaDe(plazoDe({t:cu.f+"T12:00"},plazoFirmaD()).v)}.`:fr&&fr.g!=="apellido"&&fr.f?`En el listado figura «${esc(fr.nom)}», asignada el ${isoAF(fr.f)}: es de antes, no cuenta para esta notificación.`:fr&&fr.g==="apellido"?`En el listado figura «${esc(fr.nom)}»${fr.f?`, asignada el ${isoAF(fr.f)}`:""}: sólo coincide el apellido, revisá si es esta persona.`:"lo marca quien recibe el mail: corre el plazo para firmar";
+ const fForm=cu?`${cu.de==="listado"?`En el listado de asignadas, «${esc(cu.r.nom)}», asignada el ${isoAF(cu.f)}`:`El ${isoAF(cu.f)}${cu.s.quien?`, lo anotó ${esc(cu.s.quien)}`:""}`}: falta que firme${S.pf?`, hasta el ${fechaDe(S.pf.v)} (${plazoFirmaD()} días hábiles desde ${S.u&&isoD(new Date(S.u.t))>cu.f?"la notificación":"el formulario"})`:""}.`:fr&&fr.g!=="apellido"&&fr.f?`En el listado figura «${esc(fr.nom)}», asignada el ${isoAF(fr.f)}: es de antes, no cuenta para esta notificación.`:fr&&fr.g==="apellido"?`En el listado figura «${esc(fr.nom)}»${fr.f?`, asignada el ${isoAF(fr.f)}`:""}: sólo coincide el apellido, revisá si es esta persona.`:"lo marca quien recibe el mail: corre el plazo para firmar";
  const accForm=!ed?"":cu?(cu.de==="mano"?`<button class="btn lnk sm" type="button" data-acc="segSacarForm">Sacar</button>`:""):`<input id="segFormF" class="sgm-in" type="text" inputmode="numeric" value="${fechaDe(new Date())}" aria-label="El día que llegó"><button class="btn pri" type="button" data-acc="segForm">Mandó el formulario</button>`;
  const fCita=ci?(ci.f<hoyIso()?`Citad${esF(p)?"a":"o"} el ${isoAF(ci.f)}${ci.h?" a las "+esc(ci.h):""}: no figura en el protocolo que haya firmado. Si no vino, citalo de nuevo.`:`Para el ${isoAF(ci.f)}${ci.h?" a las "+esc(ci.h):""}${ci.quien?` · lo anotó ${esc(ci.quien)}`:""}`):"el día del turno: la escritura se imprime cuando se confirma";
  const accCita=!ed||!cu&&!ci?"":`<input id="segCitaF" class="sgm-in" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" value="${ci&&ci.f>=hoyIso()?isoAF(ci.f):""}" aria-label="El día del turno"><input id="segCitaH" class="sgm-in sgm-h" type="text" placeholder="hora" value="${ci&&ci.f>=hoyIso()?esc(ci.h||""):""}" aria-label="La hora"><button class="btn${ci?"":" pri"}" type="button" data-acc="segCita">${ci?"Citar de nuevo":"Citar a firmar"}</button>${ci?`<button class="btn lnk sm" type="button" data-acc="segSacarCita">Sacar</button>`:""}`;
@@ -3246,13 +3248,13 @@ function htmlSeg(S){ const p=S.p; if(!p||!(debeNotif(p)||p.revCargo)||S.k==="ya"
   ${paso(!!cu,"Mandó el formulario por mail",fForm,accForm)}
   ${paso(!!ci&&ci.f>=hoyIso(),"Citad"+(esF(p)?"a":"o")+" a firmar",fCita,accCita)}
   ${paso(false,"Firmó la escritura","lo pone solo el cotejo, cuando aparece en el índice del protocolo","")}</div></details>`; }
-async function segMarcar(tipo,f,h){ const p=personaDeClave(TAN.sel); if(!p||!editable()) return; const fi=fAIso(f);
+async function segMarcar(tipo,f,h){ const p=personaDeClave(selActual()); if(!p||!editable()) return; const fi=fAIso(f);
  if(!fi){ TAN.ok="La fecha va como día/mes/año, por ejemplo 03/12/2026."; pintarTandas(); return; }
  const q=quienRevisa(); if(q===null) return; const v={k:nuevoId(),p:claveNotif(p),tipo,f:fi,h:String(h||"").trim().slice(0,10),t:new Date().toISOString(),quien:q||""};
  TAN.segOpen=TAN.sel; SEGS().push(v); if(!(await guardarMeta())){ const a=SEGS(), i=a.indexOf(v); if(i>=0) a.splice(i,1); TAN.ok="No se pudo guardar (el aviso de arriba dice por qué)."; }
  else TAN.ok=tipo==="form"?`Anotado: mandó el formulario. Ahora tiene ${plazoFirmaD()} días hábiles para firmar.`:`Anotada la cita para el ${isoAF(fi)}.`;
  pintarPestanas(); focoSig(); }
-async function segSacar(tipo){ const p=personaDeClave(TAN.sel); if(!p||!editable()) return; const s=segDe(p,tipo); if(!s) return;
+async function segSacar(tipo){ const p=personaDeClave(selActual()); if(!p||!editable()) return; const s=segDe(p,tipo); if(!s) return;
  if(!window.confirm(tipo==="form"?`¿Sacar que mandó el formulario el ${isoAF(s.f)}?`:`¿Sacar la cita del ${isoAF(s.f)}?`)) return;
  const a=SEGS(), i=a.indexOf(s); a.splice(i,1); if(!(await guardarMeta())){ a.splice(i,0,s); TAN.ok="No se pudo guardar."; } else TAN.ok=tipo==="form"?"Sacado.":"Sacada la cita."; pintarPestanas(); focoSig(); }
 // la que está a la derecha: la elegida, o la primera sin notificar
@@ -3262,7 +3264,7 @@ function htmlSig(S,E){ if(!S) return `<div class="tan-sig" id="tanSig"><h3>No qu
  const p=S.p, pos=E.indexOf(S)+1, pu=!!p&&puedeNotif(p), nom=p?p.nom:S.x.n;
  const nav=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn lnk sm" type="button" data-tannav="-1" aria-label="La anterior de la tanda">‹ Anterior</button><span class="ayuda" style="margin:0">${nf(pos)} de ${nf(E.length)}</span><button class="btn lnk sm" type="button" data-tannav="1" aria-label="La siguiente de la tanda">Siguiente ›</button></div>`;
  const cab=`<div><h3>${esc(nom)}</h3><span class="ayuda" style="margin:0">${esc([p&&p.dni?"DNI "+fmtDni(p.dni):"",p?p.jurs.join(" · "):""].filter(Boolean).join(" · "))}</span> <span class="chip ${S.cls}">${esc(S.txt)}</span></div>`;
- const pl=S.k==="not"&&S.pl, avPl=pl&&pl.k!=="ok"?`<div class="tan-ven${pl.k==="pv"?" pv":""}"><b>${pl.k==="ven"&&pl.firma?`Vencido el ${fechaDe(pl.v)}: mandó el formulario el ${isoAF(S.cu.f)} y no firmó en ${plazoFirmaD()} días hábiles.`:pl.k==="ven"?`Vencido el ${fechaDe(pl.v)}: no figura que haya mandado el formulario.`:pl.faltan?`Vence el ${fechaDe(pl.v)}: ${pl.faltan===1?"queda 1 día hábil":`quedan ${pl.faltan} días hábiles`}.`:`Vence hoy, ${fechaDe(pl.v)}.`}</b> ${pl.firma?`El plazo para firmar corrió del ${fechaDe(pl.desde)} al ${fechaDe(pl.v)}; en el índice del protocolo no figura la escritura`:`Se ${esF(p)?"la":"lo"} notificó el ${fechaDe(S.u.t)}; los 10 días hábiles corren del ${fechaDe(pl.desde)} al ${fechaDe(pl.v)}`}${pl.k==="ven"?`. Van ${pl.atraso===1?"1 día hábil":pl.atraso+" días hábiles"} de atraso.`:"."}</div>`:"";
+ const pl=S.k==="not"&&S.pl, avPl=pl&&pl.k!=="ok"?`<div class="tan-ven${pl.k==="pv"?" pv":""}"><b>${pl.k==="ven"&&pl.firma?`Vencido el ${fechaDe(pl.v)}: mandó el formulario el ${isoAF(S.cu.f)} y no firmó en el plazo.`:pl.k==="ven"?`Vencido el ${fechaDe(pl.v)}: no figura que haya mandado el formulario.`:pl.faltan?`Vence el ${fechaDe(pl.v)}: ${pl.faltan===1?"queda 1 día hábil":`quedan ${pl.faltan} días hábiles`}.`:`Vence hoy, ${fechaDe(pl.v)}.`}</b> ${pl.firma?`El plazo para firmar corrió del ${fechaDe(pl.desde)} al ${fechaDe(pl.v)}; en el índice del protocolo no figura la escritura`:`Se ${esF(p)?"la":"lo"} notificó el ${fechaDe(S.u.t)}; los 10 días hábiles corren del ${fechaDe(pl.desde)} al ${fechaDe(pl.v)}`}${pl.k==="ven"?`. Van ${pl.atraso===1?"1 día hábil":pl.atraso+" días hábiles"} de atraso.`:"."}</div>`:"";
  const rv=S.k!=="ya"&&revisarTxt(p), aviso=avPl+(rv?`<div class="tan-rev"><b>⚠ Revisar antes de notificar.</b> ${esc(rv)}. <button class="btn lnk sm" type="button" data-perfil="${esc(p.rep)}">Abrir su perfil</button></div>`:"");
  let cuerpo;
  if(!pu) cuerpo=`<p style="margin:0">${S.k==="duda"?"Hasta decidirlo no se arma la notificación.":S.k==="ya"?`${S.txt}: no hay nada que notificarle.`:"Desde acá no se puede notificar."}</p>`;
@@ -3365,7 +3367,9 @@ function tanMover(d,ven){ const z=tanEstados(); if(!z) return; const E=z.E, S=ta
 async function tanCopiar(c){ const p=personaDeClave(c); if(!p||!puedeNotif(p)) return; const {ok,an}=await copiarNotifDe(p);
  TAN.sel=c; TAN.ok=ok?"Copiada: pegala en la notificación de CiDi."+yaAnotada(p,an):"El navegador no dejó copiar: abrí su perfil y copiala desde ahí.";
  if(an){ pintarPersonas(); pintarInicio(); pintarOrgCab(); pintarPestanas(); } else pintarTandas(); focoSig(); }
-async function tanDeshacer(){ const p=personaDeClave(TAN.sel); if(!p) return; const u=await deshacerNotif(p); if(u===false) return;
+// la que está a la derecha, aunque no se la haya tocado en la lista (la primera sin notificar, o la primera vencida)
+function selActual(){ if(TAN.sel) return TAN.sel; const z=tanEstados(), S=z&&tanElegida(z.E); if(S) TAN.sel=S.x.c; return TAN.sel; }
+async function tanDeshacer(){ const p=personaDeClave(selActual()); if(!p) return; const u=await deshacerNotif(p); if(u===false) return;
  TAN.ok=u===null?"No se pudo borrar: no se pudo guardar (el aviso de arriba dice por qué).":`Se borró la anotación del ${fechaHora(u.t)}: queda sin notificar.`;
  if(u){ pintarPersonas(); pintarInicio(); pintarOrgCab(); pintarPestanas(); } else pintarTandas(); focoSig(); }
 
