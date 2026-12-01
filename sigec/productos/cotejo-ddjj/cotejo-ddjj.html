@@ -1734,7 +1734,7 @@ function pintarListas(){ const s=ACT.s, ult=M().semanas.length-1, ultima=ACT.i==
    ${qc?`<div class="cuando">${esc(qc)}</div>`:""}
    ${F.id==="p"&&nIncomp().n?`<div class="cuando">${textoTarjetaIncomp()}</div>`:""}
    ${estado?`<div>${estado}</div>`:""}
-   ${enUlt?`<div class="acc"><button class="btn sm ${ls.length?"":"pri"}" type="button" data-cargar="${F.id}">${ls.length?(F.id==="a"?"Cargar la nómina o la de un ente":"Cargar la de esta semana"):"Cargar la lista"}</button>${ls.length&&F.id!=="u"?`<button class="btn lnk sm" type="button" data-cuenta="${F.id}">Qué cuenta</button>`:""}${deshacer?`<button class="btn lnk sm" type="button" data-deshacer="${F.id}">Deshacer lo de esta semana</button>`:""}</div>`:""}
+   ${enUlt?`<div class="acc">${F.id==="p"&&!DEMO&&!SOLO_VER()?`<button class="btn sm pri" type="button" data-acc="indiceR">Actualizar el índice (R:)</button>`:""}<button class="btn sm ${ls.length?"":"pri"}" type="button" data-cargar="${F.id}">${ls.length?(F.id==="a"?"Cargar la nómina o la de un ente":"Cargar la de esta semana"):"Cargar la lista"}</button>${ls.length&&F.id!=="u"?`<button class="btn lnk sm" type="button" data-cuenta="${F.id}">Qué cuenta</button>`:""}${deshacer?`<button class="btn lnk sm" type="button" data-deshacer="${F.id}">Deshacer lo de esta semana</button>`:""}</div>`:""}
   </div>`; }).join(""); }
 
 const yLista=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" y "+a[a.length-1];
