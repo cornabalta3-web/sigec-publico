@@ -565,6 +565,15 @@ details.q-der .q-t{left:auto;right:0}
 .tan-ven.pv{background:var(--warn-bg);border-left-color:var(--warn)}
 .tan-ven.pv b{color:var(--warn)}
 .tan-fer summary{cursor:pointer;font-weight:600;color:var(--acento)}
+.chip.t-vio,.t-vio{background:#EFE9FB;color:#5B3BA8}
+.seg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--sup2);display:flex;flex-direction:column;gap:10px}
+.seg-tit{font-size:14.5px}
+.seg-paso{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.seg-o{flex:none;display:inline-flex;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff}
+.seg-paso.hecho .seg-o{background:var(--ok);border-color:var(--ok)}
+.seg-t{flex:1 1 200px;min-width:0}.seg-t span{display:block;color:var(--muted);font-size:12.5px}
+.seg-in{width:110px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sup);color:var(--fg)}.seg-in.seg-h{width:70px}
+.form-lis{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--sup2)}
 .tan-t tr.rev td{background:var(--warn-bg)}
 .tan-t tr.rev td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 .tan-t tr.rev small{color:var(--warn);font-weight:600}
@@ -1128,7 +1137,7 @@ const dobles=(personas,dim)=>personas.filter(p=>p.cod[1]==="1"&&valoresDe(p,dim)
    leyó, esta no pisa nada y pide recargar.
    ============================================================================ */
 const DB_NOMBRE="sigec-cotejo-ddjj";
-const metaVacia=()=>({app:"cotejo-ddjj",version:2,rev:0,semanas:[],vinculos:[],cargos:[],revisadas:[],entesOrg:[],poderes:[],notificados:[],tandas:[],notificacion:"",mapeos:{},hojas:{},filtros:{}});
+const metaVacia=()=>({app:"cotejo-ddjj",version:2,rev:0,semanas:[],vinculos:[],cargos:[],revisadas:[],entesOrg:[],poderes:[],notificados:[],tandas:[],seguimiento:[],notificacion:"",mapeos:{},hojas:{},filtros:{}});
 let db=null, sinGuardar=false, errorGuardar="", conflicto=false, REV=0;
 let META=metaVacia();
 const LISTAS=new Map();
@@ -1590,7 +1599,7 @@ function pintarPestanas(){ if(!hayDatos()) TAB="carga"; else if(!TAB) TAB="inici
  bn.textContent=V.ven?`${nf(V.ven)} ${V.ven===1?"vencida":"vencidas"}`:sn?nf(sn):""; bn.classList.toggle("oculto",!sn&&!V.ven); bn.classList.toggle("venc",!!V.ven); bn.title=V.ven?"Pasaron los 10 días hábiles y siguen sin presentar":sn?"Sin notificar en las tandas":"";
  pintarBandas(); }
 function vencidas(){ const T=hayDatos()&&enUltima()?tandasDeAhora():null, o={sin:0,ven:0,pv:0,T}; if(!T) return o;
- for(const x of T.g.flat()){ const e=estadoTanda(x,T); if(e.k==="sin") o.sin++; else if(e.k==="not"&&e.pl&&e.pl.k!=="ok") o[e.pl.k]++; } return o; }
+ o.cum=0; for(const x of T.g.flat()){ const e=estadoTanda(x,T); if(e.k==="cum") o.cum++; if(e.k==="sin") o.sin++; else if(e.k==="not"&&e.pl&&e.pl.k!=="ok") o[e.pl.k]++; } return o; }
 const enUltima=()=>!!ACT&&ACT.i===M().semanas.length-1;
 /* Sólo para ver (Baltasar, 28/10/2026: «que consulta sólo pueda ver»): quien entra al compartido con una cuenta de Ley
    Pierri de perfil Consulta ve todo —filtros, perfiles, el Excel, una copia de respaldo—, pero no carga listas, no
@@ -1655,7 +1664,7 @@ function pintarCab(){ const s=ACT.s;
  $("#chipSemana").textContent=s?"Semana del "+isoAFecha(s.s):"Sin listas cargadas"; }
 
 function pintarBandas(){ let h="";
- const V=vencidas(); if(V.ven||V.pv) h+=`<div class="banda ${V.ven?"mal":"warn"}"><span><b>${V.ven?`${nf(V.ven)} ${V.ven===1?"persona notificada ya pasó":"personas notificadas ya pasaron"} los 10 días hábiles y ${V.ven===1?"sigue":"siguen"} sin presentar.`:""}</b>${V.pv?` ${nf(V.pv)} ${V.pv===1?"vence":"vencen"} en los próximos ${AVISO_D} días hábiles.`:""}</span><span class="row" style="gap:6px"><button class="btn sm" type="button" data-acc="verVencidas" data-q="${V.ven?"ven":"pv"}">${V.ven?"Ver las vencidas":"Ver las que vencen"}</button>${V.ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}</span></div>`;
+ const V=vencidas(); if(V.ven||V.pv) h+=`<div class="banda ${V.ven?"mal":"warn"}"><span><b>${V.ven?`${nf(V.ven)} ${V.ven===1?"persona notificada ya pasó":"personas notificadas ya pasaron"} los 10 días hábiles y ${V.ven===1?"sigue":"siguen"} sin presentar.`:""}</b>${V.pv?` ${nf(V.pv)} ${V.pv===1?"vence":"vencen"} en los próximos ${AVISO_D} días hábiles.`:""}${V.cum?` ${nf(V.cum)} ${V.cum===1?"mandó el formulario y falta citarla":"mandaron el formulario y falta citarlas"}.`:""}</span><span class="row" style="gap:6px"><button class="btn sm" type="button" data-acc="verVencidas" data-q="${V.ven?"ven":"pv"}">${V.ven?"Ver las vencidas":"Ver las que vencen"}</button>${V.ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}</span></div>`;
  if(DEMO) h+=`<div class="banda info"><span><b>Es un ejemplo, con personas y números inventados.</b> Se puede cargar, confirmar y descargar; no se guarda nada.</span><button class="btn sm" type="button" data-acc="salirDemo">Salir del ejemplo</button></div>`;
  if(conflicto&&!DEMO) h+=`<div class="banda mal"><span><b>Otra ventana del cotejo guardó cambios.</b> Lo último que se hizo en esta ventana no se guardó, para no pisar lo de la otra. Recargá para seguir con lo más nuevo.</span><button class="btn sm" type="button" data-acc="recargar">Recargar</button></div>`;
  if(sinGuardar&&!DEMO) h+=`<div class="banda mal"><span><b>Esta computadora no deja guardar.</b> Lo que se cargue se pierde al cerrar. Pasa en una ventana de incógnito o con los datos de sitio bloqueados.</span></div>`;
@@ -3053,7 +3062,7 @@ function htmlNotificar(p,plantilla,editable){ NOTIF_P={p,plantilla,editable};
 // lo anotado de una persona, en su perfil: la última, cada vez, y borrar la última si se copió sin mandarla
 function htmlRegNotif(p,editable){ const rs=notifDe(p); if(!rs.length) return `<p class="ayuda" style="margin:0">Todavía no se ${esF(p)?"la":"lo"} notificó.${editable&&enUltima()?" Al copiar la notificación queda anotado el día.":""}</p>`;
  const u=rs[rs.length-1];
- return `<div class="notif-reg"><b>${esc(notifTxt(p))}</b>${u.quien?`<span> · la última, ${esc(u.quien)}</span>`:""}${rs.length>1?`<details><summary>Cada vez</summary><ul>${rs.slice().reverse().map(v=>`<li>${esc(fechaHora(v.t))}${v.quien?" · "+esc(v.quien):""}</li>`).join("")}</ul></details>`:""}${editable&&puedeDeshacer(u)?` <button class="btn lnk sm" type="button" data-acc="borrarNotif">Al final no se notificó</button>`:""}</div>`; }
+ return `<div class="notif-reg"><b>${esc(notifTxt(p))}</b>${u.quien?`<span> · la última, ${esc(u.quien)}</span>`:""}${rs.length>1?`<details><summary>Cada vez</summary><ul>${rs.slice().reverse().map(v=>`<li>${esc(fechaHora(v.t))}${v.quien?" · "+esc(v.quien):""}</li>`).join("")}</ul></details>`:""}${editable&&puedeDeshacer(u)?` <button class="btn lnk sm" type="button" data-acc="borrarNotif">No se notificó: volver atrás</button>`:""}</div>`; }
 async function borrarNotif(){ if(!NOTIF_P||!editable()) return; const u=await deshacerNotif(NOTIF_P.p); if(u===false) return;
  if(u===null){ const o=$("#notifOk"); if(o) o.textContent="No se pudo borrar: no se pudo guardar (el aviso de arriba dice por qué)."; return; }
  pintarNotif(); pintarPersonas(); pintarInicio(); pintarOrgCab(); pintarPestanas(); const o=$("#notifOk"); if(o) o.textContent=`Se borró la anotación del ${fechaHora(u.t)}: queda sin notificar.`; const b=$('[data-acc="copiarNotif"]'); if(b) b.focus(); }
@@ -3071,8 +3080,13 @@ async function copiarNotif(){ const t=$("#notifTxt"), c=$("#notifCarta"); if(!t)
    el botón de al final no se notificó»): copiar la anota, y la última se puede borrar si la anotó quien está ahora,
    hoy, o si se copió desde esta ventana. Así no se borra lo que anotó otra persona. */
 const quienAhora=()=>DEMO?"Ejemplo":NUBE?quienNube():quienGuardado();
-const puedeDeshacer=u=>!!u&&editable()&&(MIAS.has(u.k)||!!u.quien&&u.quien===quienAhora()&&fechaDe(u.t)===fechaDe(new Date()));
+/* Siempre se puede volver atrás (Baltasar, 01/12/2026: «dame la opción de volver para atrás… poner no notificado
+   aunque copie»): la última anotación se borra aunque sea de otro día o la haya puesto otra persona; en ese caso
+   se pregunta antes, diciendo de quién y de cuándo es. */
+const esMiaHoy=u=>MIAS.has(u.k)||!!u.quien&&u.quien===quienAhora()&&fechaDe(u.t)===fechaDe(new Date());
+const puedeDeshacer=u=>!!u&&editable();
 async function deshacerNotif(p){ const rs=notifDe(p), u=rs[rs.length-1]; if(!puedeDeshacer(u)) return false; const a=NOTIFS(), i=a.indexOf(u); if(i<0) return false;
+ if(!esMiaHoy(u)&&!window.confirm(`¿Marcar como no notificad${esF(p)?"a":"o"}? Se borra la notificación del ${fechaHora(u.t)}${u.quien?`, anotada por ${u.quien}`:""}.${rs.length>1?" Queda la anterior.":""}`)) return false;
  a.splice(i,1); if(!(await guardarMeta())){ a.splice(i,0,u); return null; } MIAS.delete(u.k); return u; }
 /* Notificar por tandas (Baltasar, 25/11/2026: «filtrar por tandas… de menos cumplimiento a mayor, quien adeuda de hace
    más tiempo, y eso dividirlo en 3 tandas de 50»; los mockups L1 y L2). Entran todas las que deben algo —no presentó,
@@ -3130,12 +3144,47 @@ function plazoDe(u){ if(!u||isNaN(new Date(u.t))) return null; const F=feriados(
  const hoy=mediodia(new Date()); if(hoy>d) return {k:"ven",v:d,desde,atraso:habiles(d,hoy)};
  const f=habiles(hoy,d); return {k:f<=AVISO_D?"pv":"ok",v:d,desde,faltan:f}; }
 const dm=d=>`${dos(d.getDate())}/${dos(d.getMonth()+1)}`;
+/* Después de la notificación (Baltasar y la escribana, 01/12/2026). Cumplir es mandar el formulario por mail: desde
+   ahí no corren los 10 días. Después se lo cita a firmar (la escritura se imprime cuando se confirma el turno); si no
+   viene, se lo cita de nuevo. Firmar lo dice el índice del protocolo, solo. Quien no cumplió en 10 días hábiles va al
+   Excel de las vencidas, que se manda para que le corten el sueldo: no se lo intima de nuevo. Por eso nadie que haya
+   mandado el formulario puede quedar como vencido.
+   - «Mandó el formulario» y «Citar a firmar» se marcan a mano (META.seguimiento: tipo form o cita, fecha f, y quién).
+   - El listado de DDJJ asignadas del R: (META.formularios): la «FECHA DE ASIGNACIÓN» es el día en que el formulario se
+     le asignó a un auxiliar para hacer la escritura, o sea que ya llegó. Quien figura ahí con una fecha de hasta 90
+     días antes de armar las tandas, o posterior, cuenta como que cumplió. No trae DNI: se cruza por el nombre
+     (el apellido entero y el primer nombre de pila); si sólo coincide el apellido, no cuenta, pero se avisa. */
+const SEGS=()=>{ const m=M(); if(!Array.isArray(m.seguimiento)) m.seguimiento=[]; return m.seguimiento; };
+function segDe(p,tipo){ const ks=new Set(clavesNotif(p)); return SEGS().filter(v=>decValida("seguimiento",v)&&v.tipo===tipo&&ks.has(v.p)).sort((a,b)=>a.t<b.t?-1:1).pop()||null; }
+const isoAF=i=>i?i.split("-").reverse().join("/"):"";
+const fAIso=t=>{ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(t||"").trim()); return m?`${m[3]}-${dos(m[2])}-${dos(m[1])}`:""; };
+const hoyIso=()=>isoD(new Date());
+// el listado: {archivo, leido, filas:[[nombre, fecha iso, poder]]}
+const FORMS=()=>{ const f=M().formularios; return esObj(f)&&Array.isArray(f.filas)?f:null; };
+let FORM_IDX={f:null,m:new Map()};
+function formsIdx(){ const F=FORMS(); if(FORM_IDX.f===F) return FORM_IDX.m; const m=new Map();
+ if(F) for(const r of F.filas){ if(!Array.isArray(r)) continue; const w=palabras(r[0]); for(const x of new Set(w)){ if(!m.has(x)) m.set(x,[]); m.get(x).push({w,nom:r[0],f:r[1]||"",pod:r[2]||""}); } }
+ FORM_IDX={f:F,m}; return m; }
+// lo mejor del listado para una persona de la nómina: «seguro» (apellido y nombres), «probable» (apellido y el primer nombre), «apellido»
+function formDe(p){ const m=formsIdx(); if(!m.size) return null; const [ape,nos]=String(p.nom).split(","), A=palabras(ape), N=palabras(nos||""); if(!A.length) return null;
+ let mejor=null; const orden={seguro:3,probable:2,apellido:1};
+ for(const r of m.get(A[0])||[]){ if(!A.every(a=>r.w.includes(a))) continue; const resto=r.w.filter(x=>!A.includes(x));
+  let g=null; if(N.length&&resto.includes(N[0])) g=N.filter(x=>resto.includes(x)).length>=Math.min(2,N.length)||resto.length===1?"seguro":"probable"; else if(!resto.length) g="apellido";
+  if(g&&(!mejor||orden[g]>orden[mejor.g]||orden[g]===orden[mejor.g]&&r.f>mejor.f)) mejor={g,nom:r.nom,f:r.f,pod:r.pod}; }
+ return mejor; }
+// cumplió: lo marcado a mano o el listado (seguro o probable, reciente)
+function cumplioDe(p,T){ const s=segDe(p,"form"); if(s) return {f:s.f,de:"mano",s};
+ const r=formDe(p); if(!r||r.g==="apellido"||!r.f) return null; const desde=T?isoD(new Date(new Date(T.t).getTime()-90*864e5)):"";
+ return r.f>=desde?{f:r.f,de:"listado",r}:null; }
 // cómo está cada una de la tanda: notificada quiere decir después de armar las tandas
 function estadoTanda(x,T){ const p=personaDeClave(x.c);
  if(!p||p.cod[1]!=="1"||p.sinNom) return {k:"ya",txt:"Ya no está en la nómina",cls:"t-neutro",p};
  if(p.revCargo) return {k:"duda",txt:"Falta decidir su DDJJ",cls:"t-warn",p};
  if(!debeNotif(p)) return {k:"ya",txt:"Ya no debe",cls:"t-ok",p};
  const rs=notifDe(p), u=rs[rs.length-1];
+ const ci=segDe(p,"cita"), cu=cumplioDe(p,T);
+ if(ci){ const pasó=ci.f<hoyIso(); return {k:"cit",txt:pasó?`Citad${esF(p)?"a":"o"} el ${dm(new Date(ci.f+"T12:00"))} · no figura que firmó`:`Citad${esF(p)?"a":"o"} para el ${dm(new Date(ci.f+"T12:00"))}${ci.h?" "+ci.h:""}`,cls:pasó?"t-warn":"t-vio",p,u,ci,cu}; }
+ if(cu) return {k:"cum",txt:`Cumplió${cu.de==="listado"?" · asignada":""} el ${dm(new Date(cu.f+"T12:00"))} · falta citar`,cls:"t-ok",p,u,cu};
  if(u&&u.t>=T.t){ const pl=plazoDe(u);
   if(pl&&pl.k==="ven") return {k:"not",txt:`Vencido el ${dm(pl.v)}`,cls:"t-venc",p,u,pl};
   if(pl&&pl.k==="pv") return {k:"not",txt:pl.faltan?`Vence el ${dm(pl.v)}`:"Vence hoy",cls:"t-warn",p,u,pl};
@@ -3165,6 +3214,26 @@ async function armarTandas(){ if(!editable()) return; const L=deudores(); if(!L.
  const a=TANDAS(), antes=a.slice(); a.length=0; a.push(v);
  if(!(await guardarMeta())){ a.length=0; a.push(...antes); TAN.ok="No se pudieron guardar las tandas: el aviso de arriba dice por qué."; pintarTandas(); return; }
  TAN=Object.assign(TAN,{i:0,f:"",sel:"",armar:false,ok:""}); pintarPestanas(); const h=$("#tanT"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); } }
+// lo que hizo después de la notificación: el formulario, la cita y la firma
+function htmlSeg(S){ const p=S.p; if(!p||!(debeNotif(p)||p.revCargo)||S.k==="ya") return ""; const ed=editable(), cu=S.cu||cumplioDe(p,tandasDeAhora()), ci=S.ci||segDe(p,"cita"), fr=formDe(p);
+ const paso=(hecho,tit,det,acc)=>`<div class="seg-paso${hecho?" hecho":""}"><span class="seg-o" aria-hidden="true">${hecho?"✓":""}</span><div class="seg-t"><b>${tit}</b>${det?`<span>${det}</span>`:""}</div>${acc||""}</div>`;
+ const fForm=cu?`${cu.de==="listado"?`En el listado de asignadas, «${esc(cu.r.nom)}», asignada el ${isoAF(cu.f)}`:`El ${isoAF(cu.f)}${cu.s.quien?`, lo anotó ${esc(cu.s.quien)}`:""}`}: con eso cumplió.`:fr&&fr.g!=="apellido"&&fr.f?`En el listado figura «${esc(fr.nom)}», asignada el ${isoAF(fr.f)}: es de antes, no cuenta para esta notificación.`:fr&&fr.g==="apellido"?`En el listado figura «${esc(fr.nom)}»${fr.f?`, asignada el ${isoAF(fr.f)}`:""}: sólo coincide el apellido, revisá si es esta persona.`:"con eso cumple la intimación y dejan de correr los 10 días";
+ const accForm=!ed?"":cu?(cu.de==="mano"?`<button class="btn lnk sm" type="button" data-acc="segSacarForm">Sacar</button>`:""):`<input id="segFormF" class="seg-in" type="text" inputmode="numeric" value="${fechaDe(new Date())}" aria-label="El día que llegó"><button class="btn pri" type="button" data-acc="segForm">Mandó el formulario</button>`;
+ const fCita=ci?(ci.f<hoyIso()?`Citad${esF(p)?"a":"o"} el ${isoAF(ci.f)}${ci.h?" a las "+esc(ci.h):""}: no figura en el protocolo que haya firmado. Si no vino, citalo de nuevo.`:`Para el ${isoAF(ci.f)}${ci.h?" a las "+esc(ci.h):""}${ci.quien?` · lo anotó ${esc(ci.quien)}`:""}`):"el día del turno: la escritura se imprime cuando se confirma";
+ const accCita=!ed||!cu&&!ci?"":`<input id="segCitaF" class="seg-in" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" value="${ci&&ci.f>=hoyIso()?isoAF(ci.f):""}" aria-label="El día del turno"><input id="segCitaH" class="seg-in seg-h" type="text" placeholder="hora" value="${ci&&ci.f>=hoyIso()?esc(ci.h||""):""}" aria-label="La hora"><button class="btn${ci?"":" pri"}" type="button" data-acc="segCita">${ci?"Citar de nuevo":"Citar a firmar"}</button>${ci?`<button class="btn lnk sm" type="button" data-acc="segSacarCita">Sacar</button>`:""}`;
+ return `<div class="seg"><b class="seg-tit">Lo que hizo después de la notificación</b>
+  ${paso(!!cu,"Mandó el formulario por mail",fForm,accForm)}
+  ${paso(!!ci&&ci.f>=hoyIso(),"Citad"+(esF(p)?"a":"o")+" a firmar",fCita,accCita)}
+  ${paso(false,"Firmó la escritura","lo pone solo el cotejo, cuando aparece en el índice del protocolo","")}</div>`; }
+async function segMarcar(tipo,f,h){ const p=personaDeClave(TAN.sel); if(!p||!editable()) return; const fi=fAIso(f);
+ if(!fi){ TAN.ok="La fecha va como día/mes/año, por ejemplo 03/12/2026."; pintarTandas(); return; }
+ const q=quienRevisa(); if(q===null) return; const v={k:nuevoId(),p:claveNotif(p),tipo,f:fi,h:String(h||"").trim().slice(0,10),t:new Date().toISOString(),quien:q||""};
+ SEGS().push(v); if(!(await guardarMeta())){ const a=SEGS(), i=a.indexOf(v); if(i>=0) a.splice(i,1); TAN.ok="No se pudo guardar (el aviso de arriba dice por qué)."; }
+ else TAN.ok=tipo==="form"?"Anotado: mandó el formulario. Ya no corren los 10 días.":`Anotada la cita para el ${isoAF(fi)}.`;
+ pintarPestanas(); focoSig(); }
+async function segSacar(tipo){ const p=personaDeClave(TAN.sel); if(!p||!editable()) return; const s=segDe(p,tipo); if(!s) return;
+ if(!window.confirm(tipo==="form"?`¿Sacar que mandó el formulario el ${isoAF(s.f)}? Vuelve a contar el plazo de 10 días.`:`¿Sacar la cita del ${isoAF(s.f)}?`)) return;
+ const a=SEGS(), i=a.indexOf(s); a.splice(i,1); if(!(await guardarMeta())){ a.splice(i,0,s); TAN.ok="No se pudo guardar."; } else TAN.ok=tipo==="form"?"Sacado: vuelve a contar el plazo.":"Sacada la cita."; pintarPestanas(); focoSig(); }
 // la que está a la derecha: la elegida, o la primera sin notificar
 const esVen=e=>e.k==="not"&&e.pl&&e.pl.k==="ven";
 function tanElegida(E){ return E.find(e=>e.x.c===TAN.sel)||(TAN.f==="ven"?E.find(esVen):null)||E.find(e=>e.k==="sin")||null; }
@@ -3172,7 +3241,7 @@ function htmlSig(S,E){ if(!S) return `<div class="tan-sig" id="tanSig"><h3>No qu
  const p=S.p, pos=E.indexOf(S)+1, pu=!!p&&puedeNotif(p), nom=p?p.nom:S.x.n;
  const nav=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn lnk sm" type="button" data-tannav="-1" aria-label="La anterior de la tanda">‹ Anterior</button><span class="ayuda" style="margin:0">${nf(pos)} de ${nf(E.length)}</span><button class="btn lnk sm" type="button" data-tannav="1" aria-label="La siguiente de la tanda">Siguiente ›</button></div>`;
  const cab=`<div><h3>${esc(nom)}</h3><span class="ayuda" style="margin:0">${esc([p&&p.dni?"DNI "+fmtDni(p.dni):"",p?p.jurs.join(" · "):""].filter(Boolean).join(" · "))}</span> <span class="chip ${S.cls}">${esc(S.txt)}</span></div>`;
- const pl=S.k==="not"&&S.pl, avPl=pl&&pl.k!=="ok"?`<div class="tan-ven${pl.k==="pv"?" pv":""}"><b>${pl.k==="ven"?`Vencido el ${fechaDe(pl.v)}: sigue sin presentar.`:pl.faltan?`Vence el ${fechaDe(pl.v)}: ${pl.faltan===1?"queda 1 día hábil":`quedan ${pl.faltan} días hábiles`}.`:`Vence hoy, ${fechaDe(pl.v)}.`}</b> Se ${esF(p)?"la":"lo"} notificó el ${fechaDe(S.u.t)}; los 10 días hábiles corren del ${fechaDe(pl.desde)} al ${fechaDe(pl.v)}${pl.k==="ven"?`. Van ${pl.atraso===1?"1 día hábil":pl.atraso+" días hábiles"} de atraso.`:"."}</div>`:"";
+ const pl=S.k==="not"&&S.pl, avPl=pl&&pl.k!=="ok"?`<div class="tan-ven${pl.k==="pv"?" pv":""}"><b>${pl.k==="ven"?`Vencido el ${fechaDe(pl.v)}: no figura que haya mandado el formulario.`:pl.faltan?`Vence el ${fechaDe(pl.v)}: ${pl.faltan===1?"queda 1 día hábil":`quedan ${pl.faltan} días hábiles`}.`:`Vence hoy, ${fechaDe(pl.v)}.`}</b> Se ${esF(p)?"la":"lo"} notificó el ${fechaDe(S.u.t)}; los 10 días hábiles corren del ${fechaDe(pl.desde)} al ${fechaDe(pl.v)}${pl.k==="ven"?`. Van ${pl.atraso===1?"1 día hábil":pl.atraso+" días hábiles"} de atraso.`:"."}</div>`:"";
  const rv=S.k!=="ya"&&revisarTxt(p), aviso=avPl+(rv?`<div class="tan-rev"><b>⚠ Revisar antes de notificar.</b> ${esc(rv)}. <button class="btn lnk sm" type="button" data-perfil="${esc(p.rep)}">Abrir su perfil</button></div>`:"");
  let cuerpo;
  if(!pu) cuerpo=`<p style="margin:0">${S.k==="duda"?"Hasta decidirlo no se arma la notificación.":S.k==="ya"?`${S.txt}: no hay nada que notificarle.`:"Desde acá no se puede notificar."}</p>`;
@@ -3183,14 +3252,14 @@ function htmlSig(S,E){ if(!S) return `<div class="tan-sig" id="tanSig"><h3>No qu
   <div class="tan-copiar"><span class="ayuda" style="margin:0">${hecha&&pl&&pl.k==="ven"?"notificarla de nuevo vuelve a contar los 10 días":hecha?"ya quedó anotada como notificada":ed?"queda anotada como notificada":SOLO_VER()?"con el perfil de Consulta no se anota":""}</span><button class="btn${hecha?"":" pri"}" type="button" data-tancopiar="${esc(S.x.c)}">${hecha?"Copiarla de nuevo":"Copiar la notificación"}</button></div>
   ${S.antes&&!hecha?`<p class="ayuda" style="margin:6px 0 0">Ya se ${esF(p)?"la":"lo"} había notificado el ${fechaDe(S.antes.t)}, antes de armar las tandas.</p>`:""}</div>
   ${campoCidi("Firma","firma","tanda")}
-  ${hecha?`<div class="row" style="border-top:1px solid var(--line);padding-top:12px">${TAN.f==="ven"?`<button class="btn pri" type="button" data-acc="tanSiguienteVen">La siguiente vencida</button>`:`<button class="btn pri" type="button" data-acc="tanSiguiente">La siguiente sin notificar</button>`}${ed&&puedeDeshacer(S.u)?`<button class="btn lnk sm" type="button" data-acc="tanDeshacer">Al final no se notificó</button>`:""}</div>`:""}`; }
- return `<div class="tan-sig" id="tanSig">${nav}${cab}${aviso}${cuerpo}<p class="ayuda" id="tanOk" role="status" style="margin:0">${esc(TAN.ok)}</p></div>`; }
+  ${hecha?`<div class="row" style="border-top:1px solid var(--line);padding-top:12px">${TAN.f==="ven"?`<button class="btn pri" type="button" data-acc="tanSiguienteVen">La siguiente vencida</button>`:`<button class="btn pri" type="button" data-acc="tanSiguiente">La siguiente sin notificar</button>`}${ed&&puedeDeshacer(S.u)?`<button class="btn lnk sm" type="button" data-acc="tanDeshacer">No se notificó: volver atrás</button>`:""}</div>`:""}`; }
+ return `<div class="tan-sig" id="tanSig">${nav}${cab}${aviso}${htmlSeg(S)}${cuerpo}<p class="ayuda" id="tanOk" role="status" style="margin:0">${esc(TAN.ok)}</p></div>`; }
 function htmlTanda(T){ const i=Math.min(TAN.i,T.g.length-1), puede=editable(), E=T.g[i].map(x=>Object.assign({x},estadoTanda(x,T)));
- const c={sin:0,duda:0,not:0,ya:0,ven:0,pv:0}; E.forEach(e=>{ c[e.k]++; if(e.pl&&e.k==="not"&&e.pl.k!=="ok") c[e.pl.k]++; });
+ const c={sin:0,duda:0,not:0,ya:0,ven:0,pv:0,cum:0,cit:0}; E.forEach(e=>{ c[e.k]++; if(e.pl&&e.k==="not"&&e.pl.k!=="ok") c[e.pl.k]++; });
  const pc=v=>E.length?(100*v/E.length).toFixed(1)+"%":"0";
- const F=[["","Todas",E.length],["sin","Sin notificar",c.sin],...(c.duda?[["duda","Por revisar",c.duda]]:[]),["not","Notificadas",c.not],...(c.ven?[["ven","Vencidas",c.ven]]:[]),...(c.pv?[["pv","Por vencer",c.pv]]:[]),["ya","Ya no deben",c.ya]];
+ const F=[["","Todas",E.length],["sin","Sin notificar",c.sin],...(c.duda?[["duda","Por revisar",c.duda]]:[]),["not","Notificadas",c.not],...(c.ven?[["ven","Vencidas",c.ven]]:[]),...(c.pv?[["pv","Por vencer",c.pv]]:[]),...(c.cum?[["cum","Falta citar",c.cum]]:[]),...(c.cit?[["cit","Citadas",c.cit]]:[]),["ya","Ya no deben",c.ya]];
  const ver=E.filter(e=>!TAN.f||(TAN.f==="ven"||TAN.f==="pv"?e.k==="not"&&e.pl&&e.pl.k===TAN.f:e.k===TAN.f)), S=tanElegida(E);
- return `<div class="tan-tabs" role="group" aria-label="Las tandas">${T.g.map((g,j)=>`<button type="button" data-tani="${j}" aria-pressed="${j===i}">Tanda ${j+1} · ${nf(g.length)}</button>`).join("")}<span class="ayuda" style="margin:0 0 0 auto">Armadas el ${fechaDe(T.t)}${T.quien?" por "+esc(T.quien):""}</span><button class="btn sm" type="button" data-acc="tanExcel">Bajar el Excel de las ${T.g.length===1?"tanda":nf(T.g.length)+" tandas"}</button>${vencidas().ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}${puede?`<button class="btn lnk sm" type="button" data-acc="tanArmar">Volver a armarlas</button>`:""}</div>
+ return `<div class="tan-tabs" role="group" aria-label="Las tandas">${T.g.map((g,j)=>`<button type="button" data-tani="${j}" aria-pressed="${j===i}">Tanda ${j+1} · ${nf(g.length)}</button>`).join("")}<span class="ayuda" style="margin:0 0 0 auto">Armadas el ${fechaDe(T.t)}${T.quien?" por "+esc(T.quien):""}</span><button class="btn sm" type="button" data-acc="tanExcel">Bajar el Excel ${T.g.length===1?"de la tanda":"de las "+nf(T.g.length)+" tandas"}</button>${vencidas().ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}${puede?`<button class="btn lnk sm" type="button" data-acc="tanArmar">Volver a armarlas</button>`:""}</div>
  <div class="tan-res"><div style="flex:1 1 300px"><div class="row"><h2 id="tanT" style="margin:0">Tanda ${i+1}</h2><button class="btn sm" type="button" data-tanexcel="${i}">Bajar el Excel de la tanda ${i+1}</button></div><div class="tan-barra" role="img" aria-label="${nf(c.not)} notificadas, ${nf(c.ya)} ya no deben y ${nf(c.sin)} sin notificar"><i style="width:${pc(c.not)};background:var(--acento)"></i><i style="width:${pc(c.ya)};background:var(--ok)"></i></div><span class="ayuda" style="margin:0">${nf(c.not)} notificadas · ${nf(c.ya)} ya no deben · ${nf(c.sin)} sin notificar${c.duda?` · ${nf(c.duda)} por revisar`:""}</span></div>
  <div class="tan-num"><div><span>Sin notificar</span><b>${nf(c.sin)}</b></div>${c.duda?`<div><span>Por revisar</span><b style="color:var(--warn)">${nf(c.duda)}</b></div>`:""}<div><span>Notificadas, siguen debiendo</span><b>${nf(c.not)}</b></div><div><span>Ya no deben</span><b style="color:var(--ok)">${nf(c.ya)}</b></div></div></div>
  <div class="tan-grid"><div><div class="row" style="margin-bottom:8px" role="group" aria-label="Cuáles ver">${F.map(([k,n,v])=>`<button type="button" class="chip ${TAN.f===k?(k==="ven"?"t-venc":"t-info"):k==="ven"?"t-mal":k==="pv"?"t-warn":"t-neutro"}" data-tanf="${k}" aria-pressed="${TAN.f===k}">${n} · ${nf(v)}</button>`).join("")}</div>
@@ -3204,9 +3273,9 @@ function htmlFeriados(){ const F=[...feriados()].sort(), ed=editable();
    cada uno de ellos»): uno con todas las tandas, una hoja por tanda, y uno por tanda. Antes de armarlas, el de la
    vista previa. Cada hoja, en el orden de la tanda: quién es, qué debe, la última DDJJ, cómo está y cuándo se lo
    notificó. Arriba, la hoja «Datos»: de qué fecha son las listas y cuándo se armaron las tandas. */
-const C_TANDA=[["Orden",8,"num"],["CUIL",15],["DNI",12],["Apellido y nombre",34],["Organismo",40],["Cargo",34],["Qué debe",26],["Última DDJJ",13,"fecha"],["Semanas debiendo",11,"auto"],["Estado",30],["Última notificación",13,"fecha"],["La anotó",20],["Vence el",13,"fecha"],["Vencido",9],["Por revisar",50]];
+const C_TANDA=[["Orden",8,"num"],["CUIL",15],["DNI",12],["Apellido y nombre",34],["Organismo",40],["Cargo",34],["Qué debe",26],["Última DDJJ",13,"fecha"],["Semanas debiendo",11,"auto"],["Estado",30],["Última notificación",13,"fecha"],["La anotó",20],["Vence el",13,"fecha"],["Vencido",9],["Mandó el formulario",13,"fecha"],["Citada para",13,"fecha"],["En el listado de asignadas",40],["Por revisar",50]];
 function filaTanda(x,i,T){ const e=T?estadoTanda(x,T):{p:personaDeClave(x.c),txt:"Todavía no se armó"}, p=e.p, u=p?ultimaDDJJ(p):{f:""}, s=p?semanasDebiendo(p):{n:"",todas:false}, rs=p?notifDe(p):[], n=rs[rs.length-1];
- return [i+1,p?p.cuil||"":"",p?p.dni||"":"",p?p.nom:x.n,p?p.jurs.join(" · "):"",p?p.cargos.join(" · "):"",p&&(debeNotif(p)||p.revCargo)?queDebe(p):"",u.f||"Ninguna",s.todas?`${s.n} o más`:s.n,e.txt+(e.antes?` (se ${p&&esF(p)?"la":"lo"} notificó antes de armar las tandas)`:""),n?fechaDe(n.t):"",n?n.quien||"":"",...(pl=>[pl?fechaDe(pl.v):"",pl?(pl.k==="ven"?"Sí":"No"):""])(n&&p&&debeNotif(p)?plazoDe(n):null),p?revisarTxt(p):""]; }
+ return [i+1,p?p.cuil||"":"",p?p.dni||"":"",p?p.nom:x.n,p?p.jurs.join(" · "):"",p?p.cargos.join(" · "):"",p&&(debeNotif(p)||p.revCargo)?queDebe(p):"",u.f||"Ninguna",s.todas?`${s.n} o más`:s.n,e.txt+(e.antes?` (se ${p&&esF(p)?"la":"lo"} notificó antes de armar las tandas)`:""),n?fechaDe(n.t):"",n?n.quien||"":"",...(pl=>[pl?fechaDe(pl.v):"",pl?(pl.k==="ven"?"Sí":"No"):""])(n&&p&&debeNotif(p)?plazoDe(n):null),...(p?((cu,ci,fr)=>[cu?isoAF(cu.f):"",ci?isoAF(ci.f):"",fr?`${fr.nom}${fr.f?" · "+isoAF(fr.f):""}${fr.g==="apellido"?" (sólo el apellido)":""}`:""])(cumplioDe(p,T),segDe(p,"cita"),formDe(p)):["","",""]),p?revisarTxt(p):""]; }
 function hojasTandas(G,T,solo){ const datos=datosDeFecha(null).slice();
  datos.push(["",""],["Notificar por tandas",T?`armadas el ${fechaHora(T.t)}${T.quien?" por "+T.quien:""}, de ${nf(T.tam||50)}`:"vista previa: todavía no se armaron"]);
  G.forEach((g,j)=>{ if(solo==null||solo===j) datos.push([`Tanda ${j+1}`,`${nf(g.length)} ${g.length===1?"persona":"personas"}`]); });
@@ -3217,20 +3286,55 @@ function hojasTandas(G,T,solo){ const datos=datosDeFecha(null).slice();
 /* El Excel de las vencidas (Baltasar, 01/12/2026: «que se pueda descargar el Excel de las que se venció el plazo»):
    todas las tandas juntas, en el orden de la tanda, con la fecha de la notificación, el vencimiento y los días hábiles
    de atraso. */
-const C_VENC=[["Tanda",7,"num"],["Orden",8,"num"],["CUIL",15],["DNI",12],["Apellido y nombre",34],["Organismo",40],["Cargo",34],["Qué debe",26],["Notificada el",13,"fecha"],["Vencido el",13,"fecha"],["Días hábiles de atraso",12,"num"],["La anotó",20],["Por revisar",50]];
+const C_VENC=[["Tanda",7,"num"],["Orden",8,"num"],["CUIL",15],["DNI",12],["Apellido y nombre",34],["Organismo",40],["Cargo",34],["Qué debe",26],["Notificada el",13,"fecha"],["Vencido el",13,"fecha"],["Días hábiles de atraso",12,"num"],["La anotó",20],["En el listado de asignadas (revisar)",44],["Por revisar",50]];
 function bajarVencidas(){ const T=tandasDeAhora(); if(!T) return; const filas=[]; let d=0;
  T.g.forEach((g,j)=>{ g.forEach((x,i)=>{ const e=estadoTanda(x,T); if(e.k==="not"&&e.pl&&e.pl.k==="ven"){ const p=e.p;
-  filas.push([j+1,d+i+1,p.cuil||"",p.dni||"",p.nom,p.jurs.join(" · "),p.cargos.join(" · "),queDebe(p),fechaDe(e.u.t),fechaDe(e.pl.v),e.pl.atraso,e.u.quien||"",revisarTxt(p)]); } }); d+=g.length; });
+  filas.push([j+1,d+i+1,p.cuil||"",p.dni||"",p.nom,p.jurs.join(" · "),p.cargos.join(" · "),queDebe(p),fechaDe(e.u.t),fechaDe(e.pl.v),e.pl.atraso,e.u.quien||"",(fr=>fr?`${fr.nom}${fr.f?" · "+isoAF(fr.f):""}${fr.g==="apellido"?" (sólo el apellido)":" (de antes)"}`:"")(formDe(p)),revisarTxt(p)]); } }); d+=g.length; });
  if(!filas.length) return; const datos=datosDeFecha(null).slice(); datos.push(["",""],["Vencidas",`${nf(filas.length)}: pasaron los ${PLAZO_D} días hábiles desde la última notificación y siguen sin presentar`],["Cómo se cuenta",`desde el día hábil siguiente a la notificación, de lunes a viernes, sin feriados ni los días cargados en «Cómo se cuentan los 10 días hábiles»`]);
  const hojas=[{n:"Datos",cols:[["Dato",34],["",90]],filas:datos},{n:"Vencidas",filtro:true,cols:C_VENC,filas}]; hojas.forEach(h=>h.n=nombreHoja(h.n));
  bajar(libro(hojas),XLSX,`ddjj-notificar-vencidas-${fechaDe(new Date()).replace(/\//g,"-")}${DEMO?"-EJEMPLO":""}.xlsx`); }
 function bajarTandas(solo){ if(!hayDatos()) return; const T=TAN.armar?null:tandasDeAhora(), G=T?T.g:cortar(deudores(),TAN.tam).map(g=>g.map(x=>({c:claveNotif(x.p),n:x.p.nom}))); if(!G.length) return;
  const hojas=hojasTandas(G,T,solo); hojas.forEach(h=>h.n=nombreHoja(h.n)); const f=fechaDe(new Date()).replace(/\//g,"-");
  bajar(libro(hojas),XLSX,`ddjj-notificar-${solo!=null?"tanda-"+(solo+1):T?"tandas":"vista-previa"}-${f}${DEMO?"-EJEMPLO":""}.xlsx`); }
+/* El listado de DDJJ asignadas, en el R: (Baltasar, 01/12/2026: «estoy pensando si el cotejo no puede acceder
+   directamente… y que lo actualice solo»). Una página no puede abrir un archivo de la computadora por su cuenta: se
+   elige una vez y Chrome lo recuerda (el «permiso» se guarda en esta computadora, en IndexedDB aparte de los datos);
+   después, «Actualizar» lo vuelve a leer con un clic. Lo leído se guarda con lo demás y llega a las otras
+   computadoras. Sin esa función del navegador, se elige el archivo cada vez. */
+const AR_DB="sigec-cotejo-archivos";
+const arAbrir=()=>new Promise((ok,mal)=>{ let r; try{ r=indexedDB.open(AR_DB,1); }catch(e){ mal(e); return; } r.onupgradeneeded=()=>r.result.createObjectStore("h"); r.onsuccess=()=>ok(r.result); r.onerror=()=>mal(r.error); });
+async function arGuardar(k,v){ try{ const d=await arAbrir(); await new Promise((ok,mal)=>{ const t=d.transaction("h","readwrite"); t.objectStore("h").put(v,k); t.oncomplete=ok; t.onerror=()=>mal(t.error); }); }catch(e){} }
+async function arLeer(k){ try{ const d=await arAbrir(); return await new Promise(ok=>{ const t=d.transaction("h","readonly"), r=t.objectStore("h").get(k); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>ok(null); }); }catch(e){ return null; } }
+const MESES_F={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12,dicciembre:12};
+// del Excel a las filas: la fila de títulos tiene «NOMBRE» y «ASIGNACI»; las fechas de este año vienen sin el año, y se lo
+// pone el orden de las filas (si el mes vuelve atrás, es el año siguiente)
+function filasListado(T){ const ti=T.findIndex(r=>r&&r.some(c=>/nombre/i.test(String(c||"")))&&r.some(c=>/asignaci/i.test(sinTildes(String(c||""))))); if(ti<0) throw new Error("No encuentro la fila de títulos: tiene que tener «NOMBRE Y APELLIDO» y «FECHA DE ASIGNACIÓN».");
+ const H=T[ti].map(c=>sinTildes(String(c||"")).toLowerCase()), iN=H.findIndex(h=>/nombre/.test(h)), iF=H.findIndex(h=>/asignaci/.test(h)), iP=H.findIndex(h=>/^poder/.test(h.trim()));
+ const out=[]; let anio=0, mprev=0;
+ for(const r of T.slice(ti+1)){ const nom=String((r||[])[iN]||"").replace(/\s+/g," ").trim(); if(!nom||palabras(nom).length<1) continue;
+  const v=String((r||[])[iF]||"").trim(); let f="";
+  let m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+  if(m){ const y=+m[3]; if(y>2000){ anio=y; mprev=+m[2]; f=`${y}-${dos(m[2])}-${dos(m[1])}`; } }
+  else if((m=/(\d{1,2})\s*de\s*([a-z]+)/.exec(sinTildes(v).toLowerCase()))&&anio){ const mes=MESES_F[m[2]]; if(mes){ if(mprev&&mes<mprev-2) anio++; mprev=mes; const d=+m[1]; if(d>=1&&d<=31) f=`${anio}-${dos(mes)}-${dos(d)}`; } }
+  out.push([nom,f,String(iP>=0?(r||[])[iP]||"":"").trim().toUpperCase()]); }
+ if(!out.length) throw new Error("El listado no tiene ninguna fila con nombre."); return out; }
+async function formLeer(file){ const hojas=await leerArchivo(file), filas=filasListado(hojas[0].tabla);
+ M().formularios={archivo:file.name,leido:new Date().toISOString(),modificado:file.lastModified?new Date(file.lastModified).toISOString():"",filas};
+ if(!(await guardarMeta())) throw new Error("Se leyó, pero no se pudo guardar (el aviso de arriba dice por qué)."); FORM_IDX={f:null,m:new Map()}; return filas.length; }
+async function formElegir(){ if(!editable()) return;
+ try{ if(window.showOpenFilePicker){ const [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); await arGuardar("formularios",h); const n=await formLeer(await h.getFile()); TAN.ok=`Leído: ${nf(n)} filas del listado.`; }
+  else { const i=document.createElement("input"); i.type="file"; i.accept=".xlsx"; i.onchange=async()=>{ try{ const n=await formLeer(i.files[0]); TAN.ok=`Leído: ${nf(n)} filas del listado.`; }catch(e){ TAN.ok=e.message; } pintarPestanas(); }; i.click(); return; } }
+ catch(e){ if(e&&e.name==="AbortError") return; TAN.ok=e.message||"No se pudo leer el listado."; } pintarPestanas(); }
+async function formActualizar(){ if(!editable()) return; const h=await arLeer("formularios"); if(!h) return formElegir();
+ try{ let pm=await h.queryPermission({mode:"read"}); if(pm!=="granted") pm=await h.requestPermission({mode:"read"}); if(pm!=="granted"){ TAN.ok="Chrome no dio permiso para leer el archivo."; pintarPestanas(); return; }
+  const n=await formLeer(await h.getFile()); TAN.ok=`Actualizado: ${nf(n)} filas del listado.`; }
+ catch(e){ TAN.ok=(e&&e.name==="NotFoundError")?"No encuentro el archivo donde estaba: elegilo de nuevo.":e.message||"No se pudo leer el listado."; } pintarPestanas(); }
+function htmlFormularios(){ const F=FORMS(), ed=editable();
+ return `<div class="form-lis"><span><b>Listado de DDJJ asignadas</b> ${F?`<span class="ayuda" style="margin:0">· ${esc(F.archivo||"")} · leído el ${fechaHora(F.leido)} · ${nf(F.filas.length)} filas</span>`:`<span class="ayuda" style="margin:0">· todavía no se leyó: con él, quien mandó el formulario sale solo de las vencidas</span>`}</span>${ed?`<span class="row" style="gap:6px;margin-left:auto">${F?`<button class="btn sm pri" type="button" data-acc="formActualizar">Actualizar</button>`:""}<button class="btn sm" type="button" data-acc="formElegir">${F?"Elegir otro archivo":"Elegir el archivo (R:)"}</button></span>`:""}</div>`; }
 function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos()){ el.innerHTML=""; return; }
  if(!enUltima()){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Las tandas se arman y se notifican en la semana de hoy: volvé a la última semana.</p>`; return; }
  if(!ACT.r.L.a||!ACT.r.L.p){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Para saber quién debe hacen falta la nómina de activos y el índice del protocolo de esta semana.</p>`; return; }
- const T=tandasDeAhora(); el.innerHTML=T&&!TAN.armar?htmlTanda(T):htmlArmar(T); }
+ const T=tandasDeAhora(); el.innerHTML=htmlFormularios()+(T&&!TAN.armar?htmlTanda(T):htmlArmar(T)); }
 function focoSig(){ const s=$("#tanSig"); if(!s) return; s.scrollIntoView({block:"nearest"}); const b=s.querySelector('[data-acc="tanSiguiente"]')||s.querySelector("[data-tancopiar]")||s.querySelector("#tanFirmaEd"); if(b) b.focus({preventScroll:true}); }
 function tanEstados(){ const T=tandasDeAhora(); if(!T) return null; const i=Math.min(TAN.i,T.g.length-1); return {T,E:T.g[i].map(x=>Object.assign({x},estadoTanda(x,T)))}; }
 // d: -1 la anterior, 1 la siguiente (todas); 0, la siguiente sin notificar
@@ -3670,7 +3774,7 @@ const entradaPierri=async(c,crudo,por)=>Object.assign({u:c.u,n:c.n,rol:c.r,pierr
 const sinCuenta=s=>{ const c=Object.assign({},s); delete c.res; delete c.resK; return c; };
 const paraNube=m=>{ const o=Object.assign({},m); delete o.rev; delete o.vistos; o.semanas=(m.semanas||[]).map(sinCuenta); return JSON.parse(JSON.stringify(o)); };
 /* Cada decisión es un registro; dos registros con la misma clave son la misma decisión. */
-const CLAVE_DEC={vinculos:v=>[v.x,v.y].sort().join("\n"),cargos:v=>v.k,revisadas:v=>v.k,entesOrg:v=>v.j,poderes:v=>v.k,notificados:v=>v.k,tandas:v=>v.k};
+const CLAVE_DEC={vinculos:v=>[v.x,v.y].sort().join("\n"),cargos:v=>v.k,revisadas:v=>v.k,entesOrg:v=>v.j,poderes:v=>v.k,notificados:v=>v.k,tandas:v=>v.k,seguimiento:v=>v.k};
 const juntarValor=(b,l,r)=>{ if(esObj(l)&&esObj(r)&&(b===undefined||esObj(b))){ const o={}; for(const k of new Set([...Object.keys(l),...Object.keys(r)])){ const v=juntarValor((b||{})[k],l[k],r[k]); if(v!==undefined) o[k]=v; } return o; } return igual(b,l)?r:l; };
 /* Las listas de una parte de la semana: se saca lo que se sacó acá y se suma lo que se sumó acá, sobre lo de GitHub. */
 const mezIds=(b,l,r)=>{ b=b||[]; l=l||[]; r=r||[]; const sb=new Set(b), sl=new Set(l), sac=new Set(b.filter(x=>!sl.has(x))), out=r.filter(x=>!sac.has(x));
@@ -3698,7 +3802,7 @@ function juntar(b,l,r){ b=esObj(b)?paraNube(b):{}; r=esObj(r)?r:{}; const o={};
  return o; }
 const idsNube=m=>{ const ids=new Set(); (m.semanas||[]).forEach(s=>FID.forEach(f=>{ idsDe(s,f).forEach(id=>ids.add(id)); if(s.orig&&Array.isArray(s.orig[f])) s.orig[f].forEach(id=>ids.add(id)); })); return ids; };
 /* Lo que viene de GitHub se revisa como una copia: si algo no se puede leer, no entra (y no rompe la pantalla). */
-const decValida=(k,v)=>esObj(v)&&(k==="vinculos"?typeof v.x==="string"&&typeof v.y==="string"&&typeof v.si==="boolean":k==="entesOrg"?typeof v.j==="string"&&typeof v.nom==="string":k==="tandas"?typeof v.k==="string"&&typeof v.t==="string"&&Array.isArray(v.g)&&v.g.every(g=>Array.isArray(g)&&g.every(x=>esObj(x)&&typeof x.c==="string"&&typeof x.n==="string")):typeof v.k==="string"&&(k!=="cargos"||typeof v.si==="boolean")&&(k!=="poderes"||/^[EJL]$/.test(v.poder||""))&&(k!=="notificados"||typeof v.p==="string"&&typeof v.t==="string"));
+const decValida=(k,v)=>esObj(v)&&(k==="vinculos"?typeof v.x==="string"&&typeof v.y==="string"&&typeof v.si==="boolean":k==="entesOrg"?typeof v.j==="string"&&typeof v.nom==="string":k==="seguimiento"?typeof v.k==="string"&&typeof v.p==="string"&&(v.tipo==="form"||v.tipo==="cita")&&/^\d{4}-\d{2}-\d{2}$/.test(v.f||""):k==="tandas"?typeof v.k==="string"&&typeof v.t==="string"&&Array.isArray(v.g)&&v.g.every(g=>Array.isArray(g)&&g.every(x=>esObj(x)&&typeof x.c==="string"&&typeof x.n==="string")):typeof v.k==="string"&&(k!=="cargos"||typeof v.si==="boolean")&&(k!=="poderes"||/^[EJL]$/.test(v.poder||""))&&(k!=="notificados"||typeof v.p==="string"&&typeof v.t==="string"));
 const metaValida=m=>esObj(m)&&Array.isArray(m.semanas)&&m.semanas.every(s=>esObj(s)&&/^\d{4}-\d{2}-\d{2}$/.test(s.s||"")&&FID.every(f=>Array.isArray(s[f])&&s[f].every(id=>typeof id==="string")))
  &&Object.keys(CLAVE_DEC).every(k=>m[k]==null||Array.isArray(m[k])&&m[k].every(v=>decValida(k,v)))&&(m.notificacion==null||typeof m.notificacion==="string");
 /* El estado en GitHub: {vuelta, meta}. */
@@ -3875,7 +3979,7 @@ function formCrear(){ const ns=META.semanas.length;
 /* En la web, la copia elegida al crear es lo que se sube (en memoria: acá no se guarda). */
 async function tomarCopiaWeb(){ const i=$("#nCopia"), fl=i&&i.files&&i.files[0]; if(!WEB||!fl) return;
  const o=validarCopia(JSON.parse(decodificar(await fl.arrayBuffer())));
- META=Object.assign(metaVacia(),o.meta,{rev:0}); ["vinculos","cargos","revisadas","entesOrg","poderes","notificados","tandas"].forEach(k=>{ if(!Array.isArray(META[k])) META[k]=[]; }); ["mapeos","hojas","filtros"].forEach(k=>{ if(!esObj(META[k])) META[k]={}; });
+ META=Object.assign(metaVacia(),o.meta,{rev:0}); ["vinculos","cargos","revisadas","entesOrg","poderes","notificados","tandas","seguimiento"].forEach(k=>{ if(!Array.isArray(META[k])) META[k]=[]; }); ["mapeos","hojas","filtros"].forEach(k=>{ if(!esObj(META[k])) META[k]={}; });
  LISTAS.clear(); o.listas.forEach(l=>LISTAS.set(l.id,l)); VISTA=null; TAB=null; VER++; MEMO.clear(); }
 function pasoToken(){ if(WEB){ if(!NUBE) return pasoEntrarWeb(); return formNube("tokenW","Cambiar la llave de GitHub",`<p style="margin:0">La llave nueva queda en esta computadora, cifrada con tu usuario y tu clave.</p>${campoN("nTok","Llave de GitHub","password","off")}${campoN("nC","Tu clave","password","current-password")}`,"Guardar"); }
  formNube("token","Compartir con el equipo",`<p style="margin:0">El cotejo compartido vive en un repositorio privado de GitHub, <b>cotejo-ddjj-datos</b>. Para que esta computadora entre, se pega una sola vez su llave de GitHub (un «token»), que da quien administra el repositorio. Queda guardada en esta computadora.</p>
@@ -4294,6 +4398,12 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  else if(acc==="tanSiguiente") tanMover(0);
  else if(acc==="tanDeshacer") tanDeshacer();
  else if(acc==="tanSiguienteVen") tanMover(0,true);
+ else if(acc==="segForm"){ const x=$("#segFormF"); segMarcar("form",x?x.value:""); }
+ else if(acc==="segCita"){ const x=$("#segCitaF"), h=$("#segCitaH"); segMarcar("cita",x?x.value:"",h?h.value:""); }
+ else if(acc==="segSacarForm") segSacar("form");
+ else if(acc==="segSacarCita") segSacar("cita");
+ else if(acc==="formElegir") formElegir();
+ else if(acc==="formActualizar") formActualizar();
  else if(acc==="excelVencidas") bajarVencidas();
  else if(acc==="verVencidas"){ const V=vencidas(), q=b.dataset.q||"ven"; if(!V.T) return; const j=V.T.g.findIndex(g=>g.some(x=>{ const e=estadoTanda(x,V.T); return e.k==="not"&&e.pl&&e.pl.k===q; })); TAN=Object.assign(TAN,{i:Math.max(0,j),f:q,sel:"",armar:false,ok:""}); ponerTab("notificar"); const h=$("#tanT"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); } }
  else if(acc==="tanGuardarFer"){ const x=$("#tanFer"); if(!x||!editable()) return; const L=x.value.split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean), out=[], mal=[]; for(const v of L){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); if(m) out.push(`${m[3]}-${dos(m[2])}-${dos(m[1])}`); else mal.push(v); }
