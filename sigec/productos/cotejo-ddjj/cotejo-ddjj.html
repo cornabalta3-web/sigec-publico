@@ -3386,8 +3386,8 @@ async function permisoYa(h){ try{ return (await h.queryPermission({mode:"read"})
 // elegir (o cambiar) un archivo y leerlo ya
 async function arElegir(k){ if(soloVer()) return; const A=ARCH.find(a=>a.k===k); if(!A) return;
  if(!window.showOpenFilePicker){ AUTO.ok="Este navegador no deja recordar archivos (hace falta Chrome o Edge, en su propia pestaña): elegilo cada vez."; pintarArchivosR(); if(A.f) abrirCarga(A.f); else formElegir(); return; }
- let h; try{ [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); }
- catch(e){ if(e&&e.name==="AbortError"){ AUTO.ok="No se eligió ningún archivo."; } else AUTO.ok=`No se pudo abrir el selector de archivos (${(e&&e.name)||"error"}): ${(e&&e.message)||""}. Si el cotejo está adentro del menú de SIGEC, abrilo en su propia pestaña.`; pintarArchivosR(); return; }
+ let h; try{ [h]=await window.showOpenFilePicker({multiple:false}); }
+ catch(e){ if(e&&e.name==="AbortError"){ AUTO.ok="No se eligió ningún archivo."; AUTO.igual=k; } else AUTO.ok=`No se pudo abrir el selector de archivos (${(e&&e.name)||"error"}): ${(e&&e.message)||""}. Si el cotejo está adentro del menú de SIGEC, abrilo en su propia pestaña.`; pintarArchivosR(); return; }
  AR_H[k]=h; if(k==="indice") IND_H=h; AUTO.revisar[k]=false; AUTO.perm=false;
  const err=await arGuardar(k,h);
  try{ const f=await h.getFile();
@@ -3437,7 +3437,10 @@ function pintarArchivosR(){ const el=$("#secArchR"); if(!el) return; if(DEMO||!h
   ${fila(ff[0],ARCH[1].n,esc(ff[1]),ff[2])}
   ${!ACT.r.sinWeb?fila(uVieja?"nar":F.u?"verde":"gris","Publicadas en la web",esc(F.u?(uVieja?`Pegada el ${F.u.cargada}: pegá la de esta semana`:`Pegada el ${F.u.cargada} · se copia de la web y se pega, una vez por semana`):"Sin cargar: copiá la lista de la web y pegala"),ed?`<button class="btn sm${uVieja||!F.u?" pri":""}" type="button" data-cargar="u">Pegar la nueva</button>`:""):""}
   ${fila(vieja?"nar":fd?"verde":"gris","Nómina de PeopleNet",esc(fd?(vieja?`Es ${fd.replace(/^al /,"del ")}: cargá la de esta semana`:`Cargada ${fd}`):"Sin cargar"),ed?`<button class="btn sm${vieja||!fd?" pri":""}" type="button" data-cargar="a">Cargar la nueva</button>`:"")}
-  ${AUTO.ok?`<p class="ayuda" role="status" style="margin:8px 0 0">${esc(AUTO.ok)}</p>`:""}`; }
+  ${AUTO.ok?`<p class="ayuda" role="status" style="margin:8px 0 0">${esc(AUTO.ok)}${AUTO.igual&&ed?` Si Chrome no deja elegirlo desde ahí: <button class="btn sm" type="button" data-arigual="${AUTO.igual}">Cargarlo igual</button> <span>(se lee una vez, sin actualizarse solo)</span>`:""}</p>`:""}`; }
+// el selector común: siempre anda, pero no se puede recordar el archivo
+function arIgual(k){ const A=ARCH.find(a=>a.k===k); if(!A) return; AUTO.igual=""; if(A.f){ abrirCarga(A.f); const b=$("#cArchivo"); if(b) b.click(); return; }
+ const i=document.createElement("input"); i.type="file"; i.accept=".xlsx"; i.onchange=async()=>{ try{ const n=await formLeer(i.files[0]); AUTO.ok=`Leído «${i.files[0].name}»: ${nf(n)} filas. Así no se actualiza solo: hay que volver a cargarlo cuando cambie.`; }catch(e){ AUTO.ok=(e&&e.message)||"No se pudo leer."; } pintarPestanas(); }; i.click(); }
 function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos()){ el.innerHTML=""; return; }
  if(!enUltima()){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Las tandas se arman y se notifican en la semana de hoy: volvé a la última semana.</p>`; return; }
  if(!ACT.r.L.a||!ACT.r.L.p){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Para saber quién debe hacen falta la nómina de activos y el índice del protocolo de esta semana.</p>`; return; }
@@ -4477,6 +4480,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  if(d.verfuera!=null){ FILTRO.min=d.verfuera; FILTRO.r=d.verfuera==="-"||d.verfuera==="?"?rVacia():{p:"",a:"0",u:""}; FILTRO.grp=null; FILTRO.sit=""; FILTRO.q=""; $("#buscar").value=""; mostrarPersonas(); irA("#secPersonas"); return; }
  if(d.cidi!=null){ copiarCidi(b); return; }
  if(d.arelegir!=null){ arElegir(d.arelegir); return; }
+ if(d.arigual!=null){ arIgual(d.arigual); return; }
  if(d.tani!=null){ TAN.i=+d.tani; TAN.sel=""; TAN.f=""; TAN.ok=""; pintarTandas(); const nb=$(`[data-tani="${CSS.escape(d.tani)}"]`); if(nb) nb.focus(); return; }
  if(d.tanf!=null){ TAN.f=d.tanf; pintarTandas(); const nb=$(`[data-tanf="${CSS.escape(d.tanf)}"]`); if(nb) nb.focus(); return; }
  if(d.tansel!=null){ TAN.sel=d.tansel; TAN.ok=""; pintarTandas(); focoSig(); return; }
