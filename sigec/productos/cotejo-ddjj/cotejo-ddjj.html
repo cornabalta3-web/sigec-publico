@@ -579,6 +579,13 @@ details.q-der .q-t{left:auto;right:0}
 .sgm-paso.hecho .sgm-o{background:var(--ok);border-color:var(--ok)}
 .sgm-t{flex:1 1 200px;min-width:0}.sgm-t span{display:block;color:var(--muted);font-size:12.5px}
 .sgm-in{width:110px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sup);color:var(--fg)}.sgm-in.sgm-h{width:70px}
+.ar{display:flex;flex-direction:column;gap:2px}
+.ar-cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:6px}.ar-cab .btn{margin-left:auto}
+.ar-f{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 2px;border-top:1px solid var(--line)}
+.ar-f b{font-size:15px}.ar-f small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ar-luz{width:13px;height:13px;border-radius:50%;margin:0 auto;background:var(--muted)}.ar-luz.verde{background:var(--ok)}.ar-luz.nar{background:var(--warn)}.ar-luz.gris{background:var(--line)}
+.ar-acc{display:flex;gap:6px;align-items:center}
+.ar-sub{margin:18px 4px 8px;color:var(--muted);font-weight:600;font-size:13px}
 .aldia-r{display:flex;gap:4px;align-items:center;margin-top:4px}
 .form-lis{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--sup2)}
 .tan-t tr.rev td{background:var(--warn-bg)}
@@ -613,7 +620,7 @@ details.q-der .q-t{left:auto;right:0}
   <button type="button" data-tab="inicio" aria-pressed="false">Inicio</button>
   <button type="button" data-tab="buscar" aria-pressed="false">Buscar</button>
   <button type="button" data-tab="notificar" aria-pressed="false">Notificar<span class="badge t-mal oculto" id="pestNotif"></span></button>
-  <button type="button" data-tab="carga" aria-pressed="false"><span class="largo">Cargar la semana</span><span class="corto">Carga</span><span class="badge oculto" id="pestN"></span></button>
+  <button type="button" data-tab="carga" aria-pressed="false"><span class="largo">⚙ Configuración</span><span class="corto">⚙ Config.</span><span class="badge oculto" id="pestN"></span></button>
  </nav>
 
  <div id="bandas"></div>
@@ -665,6 +672,8 @@ details.q-der .q-t{left:auto;right:0}
  </div>
 
  <div data-panel="carga" hidden>
+ <section class="card ar oculto" id="secArchR" aria-label="Archivos del R:"></section>
+ <p class="ar-sub">Cargar a mano y lo que se usa de vez en cuando</p>
  <section class="card" id="plCarga">
   <p class="ayuda" id="plCargaD" style="margin-bottom:12px"></p>
   <div class="paso">
@@ -713,7 +722,7 @@ details.q-der .q-t{left:auto;right:0}
  </section>
  </div>
 
- <p class="pie"><span class="sigec-version">Versión del 01/12/2026</span></p>
+ <p class="pie"><span class="sigec-version">Versión del 02/12/2026</span></p>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgTit"><div class="dlg" id="dlgCont"></div></dialog>
@@ -1604,7 +1613,7 @@ function pintarPestanas(){ if(!hayDatos()) TAB="carga"; else if(!TAB) TAB="inici
  b.textContent=n?nf(n):""; b.classList.toggle("oculto",!n); b.title=n?"Lo que falta decidir: coincidencias de nombre e inconsistencias":"";
  const V=vencidas(), sn=V.sin, bn=$("#pestNotif");
  bn.textContent=V.ven?`${nf(V.ven)} ${V.ven===1?"vencida":"vencidas"}`:sn?nf(sn):""; bn.classList.toggle("oculto",!sn&&!V.ven); bn.classList.toggle("venc",!!V.ven); bn.title=V.ven?"Pasaron los 10 días hábiles y siguen sin presentar":sn?"Sin notificar en las tandas":"";
- pintarBandas(); }
+ pintarBandas(); pintarArchivosR(); }
 function vencidas(){ const T=hayDatos()&&enUltima()?tandasDeAhora():null, o={sin:0,ven:0,pv:0,venF:0,T}; if(!T) return o;
  o.cum=0; for(const x of T.g.flat()){ const e=estadoTanda(x,T); if(e.k==="cum") o.cum++; if(e.k==="sin") o.sin++; else if(e.k==="not"&&e.pl&&e.pl.k!=="ok"){ o[e.pl.k]++; if(e.pl.k==="ven"&&e.pl.firma) o.venF++; } } return o; }
 const enUltima=()=>!!ACT&&ACT.i===M().semanas.length-1;
@@ -1635,7 +1644,7 @@ function textoAlDia(){ const r=ACT&&ACT.r; if(!hayDatos()||!r) return null; cons
 function pintarAlDia(){ const el=$("#alDia"), x=textoAlDia(); if(!x){ el.innerHTML=""; el.classList.add("oculto"); return; }
  const viejo=enUltima()&&x.d!=null&&x.d>7; el.className="aldia"+(viejo?" viejo":"");
  const ay=`Hasta qué fecha llega cada lista. El índice del protocolo, hasta su escritura más nueva: si alguien presentó${x.h?" el "+esc(x.h):""} o después, puede figurar todavía como que no presentó; aparece al cargar el índice nuevo.`;
- el.innerHTML=x.t.map((y,i)=>`<div class="aldia-c ${y.k}"><span class="t">${esc(y.t)}${i===0?" "+ayudaQ(ay):""}</span><span class="v">${esc(y.v)}</span>${y.s?`<small>${esc(y.s)}</small>`:""}${y.k==="p"&&editable()&&!DEMO?`<span class="aldia-r"><button class="btn sm" type="button" data-acc="indiceR">Actualizar (R:)</button>${IND_H?`<button class="btn lnk sm" type="button" data-acc="indiceOtro">otro archivo</button>`:""}</span>`:""}</div>`).join("")
+ el.innerHTML=x.t.map((y,i)=>`<div class="aldia-c ${y.k}"><span class="t">${esc(y.t)}${i===0?" "+ayudaQ(ay):""}</span><span class="v">${esc(y.v)}</span>${y.s?`<small>${esc(y.s)}</small>`:""}</div>`).join("")
   +(viejo?`<p class="aldia-n">El índice del protocolo llega hasta hace ${x.d===1?"un día":nf(x.d)+" días"}: lo presentado después todavía no figura.</p>`:"");
  el.hidden=TAB==="carga"; }
 /* El aviso de la notificación: notificar a quien ya presentó es lo que no puede pasar. */
@@ -1736,7 +1745,7 @@ function pintarListas(){ const s=ACT.s, ult=M().semanas.length-1, ultima=ACT.i==
    ${qc?`<div class="cuando">${esc(qc)}</div>`:""}
    ${F.id==="p"&&nIncomp().n?`<div class="cuando">${textoTarjetaIncomp()}</div>`:""}
    ${estado?`<div>${estado}</div>`:""}
-   ${enUlt?`<div class="acc">${F.id==="p"&&!DEMO&&!SOLO_VER()?`<button class="btn sm pri" type="button" data-acc="indiceR">Actualizar el índice (R:)</button>`:""}<button class="btn sm ${ls.length?"":"pri"}" type="button" data-cargar="${F.id}">${ls.length?(F.id==="a"?"Cargar la nómina o la de un ente":"Cargar la de esta semana"):"Cargar la lista"}</button>${ls.length&&F.id!=="u"?`<button class="btn lnk sm" type="button" data-cuenta="${F.id}">Qué cuenta</button>`:""}${deshacer?`<button class="btn lnk sm" type="button" data-deshacer="${F.id}">Deshacer lo de esta semana</button>`:""}</div>`:""}
+   ${enUlt?`<div class="acc"><button class="btn sm ${ls.length?"":"pri"}" type="button" data-cargar="${F.id}">${ls.length?(F.id==="a"?"Cargar la nómina o la de un ente":"Cargar la de esta semana"):"Cargar la lista"}</button>${ls.length&&F.id!=="u"?`<button class="btn lnk sm" type="button" data-cuenta="${F.id}">Qué cuenta</button>`:""}${deshacer?`<button class="btn lnk sm" type="button" data-deshacer="${F.id}">Deshacer lo de esta semana</button>`:""}</div>`:""}
   </div>`; }).join(""); }
 
 const yLista=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" y "+a[a.length-1];
@@ -2495,7 +2504,7 @@ function quedaLista(filasNuevas){ const C=CARGA; const d=C.destino||"sumar";
 async function usarLista(){ if(SOLO_VER()) return; const C=CARGA; if(!C||!C.hojas) return; const fe=filasElegidas(); if(!fe) return; $("#cUsar").disabled=true;
  const m=M(); const hojas=[...C.elegidas].sort((a,b)=>a-b).map(i=>Object.assign({n:C.hojas[i].n,tabla:C.hojas[i].tabla},C.conf[i]));
  const l=armarParte(C.f,hojas,C.archivo); if(C.f==="p"&&C.clave) l.clave=C.clave;
- if(C.f==="p"&&C.mod) m.indiceR={mod:C.mod,t:new Date().toISOString()};
+ if(C.mod&&C.arch) m[C.arch]={mod:C.mod,t:new Date().toISOString()};
  // los de un ente figuran en el ente: es su organismo en «Por organismo», en el Excel y en la notificación
  if(C.ente){ if(!C.nomEnte.trim()){ $("#cUsar").disabled=false; return; } const ya=C.destino.startsWith("r:")&&C.actuales.find(x=>"r:"+x.id===C.destino&&x.ente); l.ente=true; l.poder=tipoDe(C); l.clave=ya?ya.clave:C.nomEnte.trim().replace(/\s+/g," "); if(l.poder==="A") l.fechaDatos="";
   const conJur=l.filas.some(r=>String(r.jur||"").trim()); l.filas.forEach(r=>{ if(!conJur||!String(r.jur||"").trim()) r.jur=l.clave; }); }
@@ -3358,42 +3367,69 @@ async function formActualizar(){ if(!editable()) return; const h=await arLeer("f
  catch(e){ TAN.ok=(e&&e.name==="NotFoundError")?"No encuentro el archivo donde estaba: elegilo de nuevo.":e.message||"No se pudo leer el listado."; } pintarPestanas(); }
 function htmlFormularios(){ const F=FORMS(), ed=editable();
  return `<div class="form-lis"><span><b>Listado de DDJJ asignadas</b> ${F?`<span class="ayuda" style="margin:0">· ${esc(F.archivo||"")} · leído el ${fechaHora(F.leido)} · ${nf(F.filas.length)} filas</span>`:`<span class="ayuda" style="margin:0">· todavía no se leyó: con él, quien mandó el formulario sale solo de las vencidas</span>`}</span>${ed?`<span class="row" style="gap:6px;margin-left:auto">${F?`<button class="btn sm pri" type="button" data-acc="formActualizar">Actualizar</button>`:""}<button class="btn sm" type="button" data-acc="formElegir">${F?"Elegir otro archivo":"Elegir el archivo (R:)"}</button></span>`:""}</div>`; }
-/* El índice del protocolo, desde el R: (Baltasar, 01/12/2026: «¿cómo hago para que quede automático lo del protocolo?
-   Es un Excel que se actualiza solo»). Como el listado de Pato: se elige una vez y Chrome lo recuerda; «Actualizar (R:)»
-   lo vuelve a leer y abre la carga del índice con el archivo ya leído y «reemplazar» el del mismo año elegido: se
-   revisa y se guarda con un clic, como siempre. Sin esa función del navegador, abre la carga para elegirlo a mano. */
-let IND_H=null; arLeer("indice").then(h=>{ IND_H=h||null; if(h) pintarAlDia(); setTimeout(autoR,4000); });
-async function indiceR(otro){ if(soloVer()) return; let h=otro?null:await arLeer("indice");
- try{ if(!h){ if(!window.showOpenFilePicker){ abrirCarga("p"); return; } [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); await arGuardar("indice",h); IND_H=h; }
-  let pm=await h.queryPermission({mode:"read"}); if(pm!=="granted") pm=await h.requestPermission({mode:"read"}); if(pm!=="granted"){ dialogoAviso("No se pudo leer el índice","Chrome no dio permiso para leer el archivo. Probá de nuevo y tocá «Permitir»."); return; }
-  const file=await h.getFile(); abrirCarga("p"); if(CARGA){ CARGA.mod=file.lastModified; await cargarArchivo(file); } AUTO.perm=false; pintarAlDia(); pintarBandas(); setTimeout(autoR,1500); }
- catch(e){ if(e&&e.name==="AbortError") return; if(e&&e.name==="NotFoundError"){ await arGuardar("indice",null); IND_H=null; dialogoAviso("No encuentro el índice","El archivo ya no está donde estaba. Tocá «Actualizar (R:)» y elegilo de nuevo."); pintarAlDia(); return; }
-  dialogoAviso("No se pudo leer el índice",(e&&e.message)||"Probá de nuevo."); } }
-/* Que se actualice solo (Baltasar, 01/12/2026: «¿cómo hacemos para que lo actualice solo?»). Mientras el cotejo está
-   abierto, cada 5 minutos se fija si el índice o el listado del R: cambiaron (la fecha del archivo). El listado se lee
-   solo. El índice, solo si se lee igual que la vez anterior (las mismas columnas, recordadas), reemplaza al del mismo
-   año y no se achicó más de un 10 %: si no, se abre la carga para revisarlo. Leer sin preguntar necesita el permiso
-   de Chrome: si no está («Permitir en cada visita» lo deja para siempre), una banda lo pide con un botón. */
-const AUTO={perm:false,ok:"",corriendo:false};
+/* Los archivos del R: (Baltasar, 01/12/2026: «¿cómo hago para que quede automático lo del protocolo? Es un Excel que se
+   actualiza solo»; «¿cómo hacemos para que lo actualice solo?»; 02/12: «tiene que ser mucho más intuitivo… le pondría
+   "Configuración"» y «te están faltando las publicadas también»; la lámina O). El índice del protocolo, el de las
+   publicadas en la web y el listado de DDJJ asignadas son Excel del R: que se van actualizando: cada uno se elige una
+   vez y Chrome lo recuerda (IndexedDB `sigec-cotejo-archivos`). Mientras el cotejo está abierto, cada 5 minutos se mira
+   la fecha de cada archivo y, si cambió, se lee solo: el listado, siempre; los índices, sólo si se leen igual que la
+   vez anterior (las columnas recordadas), reemplazan a la lista de antes y no se achicaron más de un 10 % (si no, se
+   abre la carga para revisarlos). Leer sin preguntar necesita el permiso de Chrome («Permitir en cada visita»); si
+   falta, «Actualizar ahora» lo pide. Todo está en «Configuración», arriba de todo. La nómina de PeopleNet se carga a mano. */
+const ARCH=[{k:"indice",f:"p",n:"Índice del protocolo",meta:"indiceR"},{k:"web",f:"u",n:"Índice de las publicadas en la web",meta:"webR"},{k:"formularios",n:"Listado de DDJJ asignadas (Pato)"}];
+const AR_H={}; let IND_H=null;
+Promise.all(ARCH.map(a=>arLeer(a.k).then(h=>{ AR_H[a.k]=h||null; }))).then(()=>{ IND_H=AR_H.indice; pintarArchivosR(); setTimeout(autoR,4000); });
+const AUTO={perm:false,ok:"",corriendo:false,revisar:{},ultimo:{}};
 async function permisoYa(h){ try{ return (await h.queryPermission({mode:"read"}))==="granted"; }catch(e){ return false; } }
-async function autoR(){ if(AUTO.corriendo||DEMO||!editable()||!hayDatos()) return; AUTO.corriendo=true;
- try{ const hi=IND_H||await arLeer("indice"), hf=await arLeer("formularios"); let falta=false;
-  if(hf){ if(await permisoYa(hf)){ const f=await hf.getFile(), F=FORMS(), mod=f.lastModified?new Date(f.lastModified).toISOString():"";
-    if(!F||!F.modificado||mod>F.modificado){ await formLeer(f); AUTO.ok=`Listado de asignadas actualizado solo a las ${fechaHora(new Date()).slice(-5)}.`; pintarPestanas(); } } else falta=true; }
-  if(hi&&!(dlg&&dlg.open)){ if(await permisoYa(hi)){ const f=await hi.getFile(), ult=(M().indiceR||{}).mod||0;
-    if(f.lastModified>ult){ abrirCarga("p"); const C=CARGA; if(C){ C.mod=f.lastModified; await cargarArchivo(f);
-      const cv=C.conf[C.vista]||{}, fe=filasElegidas(), prev=C.actuales.find(l=>"r:"+l.id===C.destino), n0=prev&&Array.isArray(prev.filas)?prev.filas.length:0;
-      if(cv.recordada&&C.destino.startsWith("r:")&&fe&&(!n0||fe.filas.length>=n0*0.9)){ await usarLista(); AUTO.ok=`Índice del protocolo actualizado solo a las ${fechaHora(new Date()).slice(-5)}.`; }
-      else AUTO.ok="El índice del R: cambió, pero se lee distinto que la vez anterior: revisalo y tocá «Usar esta lista»."; } } }
-   else falta=true; }
-  AUTO.perm=falta; }catch(e){ /* sin conexión al R: o el archivo se movió: se vuelve a probar en 5 minutos */ }
- AUTO.corriendo=false; pintarBandas(); }
-async function autoPermitir(){ for(const k of ["indice","formularios"]){ const h=await arLeer(k); if(h){ try{ await h.requestPermission({mode:"read"}); }catch(e){} } } AUTO.perm=false; await autoR(); }
-setInterval(autoR,5*60*1000);
+// elegir (o cambiar) un archivo y leerlo ya
+async function arElegir(k){ if(soloVer()) return; const A=ARCH.find(a=>a.k===k); if(!A) return;
+ if(!window.showOpenFilePicker){ if(A.f) abrirCarga(A.f); else formElegir(); return; }
+ try{ const [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); await arGuardar(k,h); AR_H[k]=h; if(k==="indice") IND_H=h; AUTO.revisar[k]=false;
+  const f=await h.getFile(); if(A.f){ abrirCarga(A.f); if(CARGA){ CARGA.mod=f.lastModified; CARGA.arch=A.meta; await cargarArchivo(f); } } else { const n=await formLeer(f); AUTO.ok=`Leído el listado: ${nf(n)} filas.`; } }
+ catch(e){ if(e&&e.name==="AbortError") return; dialogoAviso("No se pudo leer el archivo",(e&&e.message)||"Probá de nuevo."); }
+ pintarPestanas(); }
+async function arLeerUno(A,forzar){ const h=AR_H[A.k]; if(!h) return "nada"; if(!(await permisoYa(h))) return "permiso";
+ const f=await h.getFile(); AUTO.ultimo[A.k]=new Date().toISOString();
+ if(!A.f){ const F=FORMS(), mod=f.lastModified?new Date(f.lastModified).toISOString():""; if(!forzar&&F&&F.modificado&&mod<=F.modificado) return "igual"; await formLeer(f); return "leido"; }
+ const ult=(M()[A.meta]||{}).mod||0; if(!forzar&&f.lastModified<=ult) return "igual"; if(dlg&&dlg.open) return "ocupado";
+ // el «close» de la carga anterior llega después y borra CARGA: se lo espera antes de abrir otra
+ await new Promise(r=>setTimeout(r,80)); abrirCarga(A.f); const C=CARGA; if(!C) return "nada"; C.mod=f.lastModified; C.arch=A.meta; await cargarArchivo(f); if(CARGA!==C) return "nada";
+ const cv=C.conf[C.vista]||{}, fe=filasElegidas(), prev=C.actuales.find(l=>"r:"+l.id===C.destino), n0=prev&&Array.isArray(prev.filas)?prev.filas.length:0;
+ if(cv.recordada&&(C.destino.startsWith("r:")||C.destino==="todas")&&fe&&(!n0||fe.filas.length>=n0*0.9)){ await usarLista(); await new Promise(r=>setTimeout(r,80)); AUTO.revisar[A.k]=false; return "leido"; }
+ AUTO.revisar[A.k]=true; return "revisar"; }
+async function autoR(forzar){ if(AUTO.corriendo||DEMO||!editable()||!hayDatos()) return; AUTO.corriendo=true; const hechos=[]; let falta=false, rev="";
+ for(const A of ARCH){ try{ const r=await arLeerUno(A,forzar); if(r==="leido") hechos.push(A.n); if(r==="permiso") falta=true; if(r==="revisar") rev=A.n; }catch(e){ /* sin conexión al R: o el archivo se movió: se vuelve a probar en 5 minutos */ } }
+ AUTO.perm=falta; const hora=fechaHora(new Date()).slice(-5);
+ if(rev) AUTO.ok=`${rev}: cambió, pero se lee distinto que la vez anterior. Revisalo y tocá «Usar esta lista».`;
+ else if(hechos.length) AUTO.ok=`${yLista(hechos)}: ${hechos.length===1?"actualizado":"actualizados"} a las ${hora}.`;
+ else if(forzar&&!falta) AUTO.ok=`Todo al día (${hora}).`;
+ AUTO.corriendo=false; pintarPestanas(); }
+// «Actualizar ahora»: pide el permiso que falte (hace falta un clic) y lee todo de nuevo
+async function arAhora(){ if(soloVer()) return; for(const A of ARCH){ const h=AR_H[A.k]; if(h){ try{ if(!(await permisoYa(h))) await h.requestPermission({mode:"read"}); }catch(e){} } } await autoR(true); }
+async function autoPermitir(){ await arAhora(); }
+async function indiceR(otro){ if(otro) return arElegir("indice"); if(!AR_H.indice) return arElegir("indice"); await arAhora(); }
+setInterval(()=>autoR(false),5*60*1000);
+const haceMin=t=>{ if(!t) return ""; const m=Math.round((Date.now()-new Date(t).getTime())/60000); return m<1?"recién":m<60?`hace ${m} minuto${m===1?"":"s"}`:m<1440?`hace ${Math.round(m/60)} hora${Math.round(m/60)===1?"":"s"}`:"el "+fechaDe(t); };
+function pintarArchivosR(){ const el=$("#secArchR"); if(!el) return; if(DEMO||!hayDatos()){ el.innerHTML=""; el.classList.add("oculto"); return; } el.classList.remove("oculto");
+ const F=fuentesDatos(ACT.s), ed=editable(), L=ACT.r&&ACT.r.L||{};
+ const fila=(luz,tit,det,acc)=>`<div class="ar-f"><span class="ar-luz ${luz}" aria-hidden="true"></span><div><b>${tit}</b><small>${det}</small></div><span class="ar-acc">${acc||""}</span></div>`;
+ const estado=(A,base)=>{ const h=AR_H[A.k]; if(!h) return ["gris",`${base?base+" · ":""}falta elegir el archivo del R:`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
+  const cambiar=ed?`<button class="btn lnk sm" type="button" data-arelegir="${A.k}">Cambiar el archivo</button>`:"";
+  if(AUTO.revisar[A.k]) return ["nar",`${base} · cambió y se lee distinto: revisalo`,ed?`<button class="btn sm" type="button" data-arelegir="${A.k}">Revisar</button>`:""];
+  if(AUTO.perm) return ["nar",`${base} · falta el permiso de Chrome: tocá «Actualizar ahora»`,cambiar];
+  const t=A.f?(M()[A.meta]||{}).t:(FORMS()||{}).leido; return ["verde",`${base} · se actualiza solo${t?" · último: "+haceMin(t):""}`,cambiar]; };
+ const fp=estado(ARCH[0],F.p?`Al día hasta la escritura del ${F.p.hasta||"—"}`:"Sin índice"), fu=estado(ARCH[1],F.u?`Cargado el ${F.u.cargada}`:"Sin índice"), FF=FORMS(), ff=estado(ARCH[2],FF?`${nf(FF.filas.length)} filas`:"Sin leer");
+ const fd=(F.a&&F.a.fd)||"", m=/(\d{2}\/\d{2}\/\d{4})/.exec(fd), dias=m?diasDesde(m[1]):null, vieja=dias!=null&&dias>7;
+ el.innerHTML=`<div class="ar-cab"><div><h2 style="margin:0">Archivos del R:</h2><p class="ayuda" style="margin:2px 0 0">Se actualizan solos cada 5 minutos, mientras el cotejo esté abierto en una computadora de la oficina.</p></div>${ed?`<button class="btn pri" type="button" data-acc="arAhora">Actualizar ahora</button>`:""}</div>
+  ${fila(fp[0],ARCH[0].n,esc(fp[1]),fp[2])}
+  ${L.u!==undefined||!ACT.r.sinWeb?fila(fu[0],ARCH[1].n,esc(fu[1]),fu[2]):""}
+  ${fila(ff[0],ARCH[2].n,esc(ff[1]),ff[2])}
+  ${fila(vieja?"nar":fd?"verde":"gris","Nómina de PeopleNet",esc(fd?(vieja?`Es ${fd.replace(/^al /,"del ")}: cargá la de esta semana`:`Cargada ${fd}`):"Sin cargar"),ed?`<button class="btn sm${vieja||!fd?" pri":""}" type="button" data-cargar="a">Cargar la nueva</button>`:"")}
+  ${AUTO.ok?`<p class="ayuda" role="status" style="margin:8px 0 0">${esc(AUTO.ok)}</p>`:""}`; }
 function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos()){ el.innerHTML=""; return; }
  if(!enUltima()){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Las tandas se arman y se notifican en la semana de hoy: volvé a la última semana.</p>`; return; }
  if(!ACT.r.L.a||!ACT.r.L.p){ el.innerHTML=`<h2 id="tanT" style="margin:0">Notificar por tandas</h2><p class="ayuda" style="margin:0">Para saber quién debe hacen falta la nómina de activos y el índice del protocolo de esta semana.</p>`; return; }
- const T=tandasDeAhora(); el.innerHTML=htmlFormularios()+(T&&!TAN.armar?htmlTanda(T):htmlArmar(T)); }
+ const T=tandasDeAhora(); el.innerHTML=(FORMS()||DEMO?"":`<p class="ayuda" style="margin:0">Para que quien mandó el formulario salga solo de las vencidas, elegí el listado de DDJJ asignadas en <button class="btn lnk sm" type="button" data-tab="carga">⚙ Configuración</button>.</p>`)+(T&&!TAN.armar?htmlTanda(T):htmlArmar(T)); }
 function focoSig(){ const s=$("#tanSig"); if(!s) return; s.scrollIntoView({block:"nearest"}); const b=s.querySelector('[data-acc="tanSiguiente"]')||s.querySelector("[data-tancopiar]")||s.querySelector("#tanFirmaEd"); if(b) b.focus({preventScroll:true}); }
 function tanEstados(){ const T=tandasDeAhora(); if(!T) return null; const i=Math.min(TAN.i,T.g.length-1); return {T,E:T.g[i].map(x=>Object.assign({x},estadoTanda(x,T)))}; }
 // d: -1 la anterior, 1 la siguiente (todas); 0, la siguiente sin notificar
@@ -4428,6 +4464,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  // tocar un nombre de la tabla es «las personas de ahí»: con un organismo solo, su Excel
  if(d.verfuera!=null){ FILTRO.min=d.verfuera; FILTRO.r=d.verfuera==="-"||d.verfuera==="?"?rVacia():{p:"",a:"0",u:""}; FILTRO.grp=null; FILTRO.sit=""; FILTRO.q=""; $("#buscar").value=""; mostrarPersonas(); irA("#secPersonas"); return; }
  if(d.cidi!=null){ copiarCidi(b); return; }
+ if(d.arelegir!=null){ arElegir(d.arelegir); return; }
  if(d.tani!=null){ TAN.i=+d.tani; TAN.sel=""; TAN.f=""; TAN.ok=""; pintarTandas(); const nb=$(`[data-tani="${CSS.escape(d.tani)}"]`); if(nb) nb.focus(); return; }
  if(d.tanf!=null){ TAN.f=d.tanf; pintarTandas(); const nb=$(`[data-tanf="${CSS.escape(d.tanf)}"]`); if(nb) nb.focus(); return; }
  if(d.tansel!=null){ TAN.sel=d.tansel; TAN.ok=""; pintarTandas(); focoSig(); return; }
@@ -4468,6 +4505,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  else if(acc==="formElegir") formElegir();
  else if(acc==="formActualizar") formActualizar();
  else if(acc==="indiceR") indiceR(false);
+ else if(acc==="arAhora") arAhora();
  else if(acc==="autoPermitir") autoPermitir();
  else if(acc==="autoOk"){ AUTO.ok=""; pintarBandas(); }
  else if(acc==="indiceOtro") indiceR(true);
