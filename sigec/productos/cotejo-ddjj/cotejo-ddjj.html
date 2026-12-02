@@ -3338,8 +3338,9 @@ function bajarTandas(solo){ if(!hayDatos()) return; const T=TAN.armar?null:tanda
    después, «Actualizar» lo vuelve a leer con un clic. Lo leído se guarda con lo demás y llega a las otras
    computadoras. Sin esa función del navegador, se elige el archivo cada vez. */
 const AR_DB="sigec-cotejo-archivos";
-const arAbrir=()=>new Promise((ok,mal)=>{ let r; try{ r=indexedDB.open(AR_DB,1); }catch(e){ mal(e); return; } r.onupgradeneeded=()=>r.result.createObjectStore("h"); r.onsuccess=()=>ok(r.result); r.onerror=()=>mal(r.error); });
-async function arGuardar(k,v){ try{ const d=await arAbrir(); await new Promise((ok,mal)=>{ const t=d.transaction("h","readwrite"); t.objectStore("h").put(v,k); t.oncomplete=ok; t.onerror=()=>mal(t.error); }); }catch(e){} }
+const arAbrir=()=>new Promise((ok,mal)=>{ let r; try{ r=indexedDB.open(AR_DB,1); }catch(e){ mal(e); return; } const t=setTimeout(()=>mal(new Error("El navegador no respondió al guardar el archivo elegido.")),4000);
+ r.onupgradeneeded=()=>{ if(!r.result.objectStoreNames.contains("h")) r.result.createObjectStore("h"); }; r.onsuccess=()=>{ clearTimeout(t); ok(r.result); }; r.onerror=()=>{ clearTimeout(t); mal(r.error); }; r.onblocked=()=>{ clearTimeout(t); mal(new Error("Otra pestaña del cotejo tiene abierto el registro de archivos: cerrala y probá de nuevo.")); }; });
+async function arGuardar(k,v){ try{ const d=await arAbrir(); await new Promise((ok,mal)=>{ const t=d.transaction("h","readwrite"); t.objectStore("h").put(v,k); t.oncomplete=ok; t.onerror=()=>mal(t.error); }); return ""; }catch(e){ return (e&&e.message)||"no se pudo guardar"; } }
 async function arLeer(k){ try{ const d=await arAbrir(); return await new Promise(ok=>{ const t=d.transaction("h","readonly"), r=t.objectStore("h").get(k); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>ok(null); }); }catch(e){ return null; } }
 const MESES_F={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12,dicciembre:12};
 // del Excel a las filas: la fila de títulos tiene «NOMBRE» y «ASIGNACI»; las fechas de este año vienen sin el año, y se lo
@@ -3384,10 +3385,16 @@ const AUTO={perm:false,ok:"",corriendo:false,revisar:{},ultimo:{}};
 async function permisoYa(h){ try{ return (await h.queryPermission({mode:"read"}))==="granted"; }catch(e){ return false; } }
 // elegir (o cambiar) un archivo y leerlo ya
 async function arElegir(k){ if(soloVer()) return; const A=ARCH.find(a=>a.k===k); if(!A) return;
- if(!window.showOpenFilePicker){ if(A.f) abrirCarga(A.f); else formElegir(); return; }
- try{ const [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); await arGuardar(k,h); AR_H[k]=h; if(k==="indice") IND_H=h; AUTO.revisar[k]=false;
-  const f=await h.getFile(); if(A.f){ abrirCarga(A.f); if(CARGA){ CARGA.mod=f.lastModified; CARGA.arch=A.meta; await cargarArchivo(f); } } else { const n=await formLeer(f); AUTO.ok=`Leído el listado: ${nf(n)} filas.`; } }
- catch(e){ if(e&&e.name==="AbortError") return; dialogoAviso("No se pudo leer el archivo",(e&&e.message)||"Probá de nuevo."); }
+ if(!window.showOpenFilePicker){ AUTO.ok="Este navegador no deja recordar archivos (hace falta Chrome o Edge, en su propia pestaña): elegilo cada vez."; pintarArchivosR(); if(A.f) abrirCarga(A.f); else formElegir(); return; }
+ let h; try{ [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); }
+ catch(e){ if(e&&e.name==="AbortError"){ AUTO.ok="No se eligió ningún archivo."; } else AUTO.ok=`No se pudo abrir el selector de archivos (${(e&&e.name)||"error"}): ${(e&&e.message)||""}. Si el cotejo está adentro del menú de SIGEC, abrilo en su propia pestaña.`; pintarArchivosR(); return; }
+ AR_H[k]=h; if(k==="indice") IND_H=h; AUTO.revisar[k]=false; AUTO.perm=false;
+ const err=await arGuardar(k,h);
+ try{ const f=await h.getFile();
+  if(A.f){ abrirCarga(A.f); if(CARGA){ CARGA.mod=f.lastModified; CARGA.arch=A.meta; await cargarArchivo(f); } AUTO.ok=`Elegido «${f.name}»: revisalo y tocá «Usar esta lista».`; }
+  else { const n=await formLeer(f); AUTO.ok=`Elegido y leído «${f.name}»: ${nf(n)} filas. Desde ahora se actualiza solo.`; } }
+ catch(e){ AUTO.ok=`Se eligió el archivo, pero no se pudo leer: ${(e&&e.message)||"error"}.`; }
+ if(err) AUTO.ok+=` Ojo: ${err} En esta computadora habrá que elegirlo de nuevo la próxima vez.`;
  pintarPestanas(); }
 async function arLeerUno(A,forzar){ const h=AR_H[A.k]; if(!h) return "nada"; if(!(await permisoYa(h))) return "permiso";
  const f=await h.getFile(); AUTO.ultimo[A.k]=new Date().toISOString();
