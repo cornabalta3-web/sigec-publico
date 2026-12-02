@@ -3376,7 +3376,8 @@ function htmlFormularios(){ const F=FORMS(), ed=editable();
    vez anterior (las columnas recordadas), reemplazan a la lista de antes y no se achicaron más de un 10 % (si no, se
    abre la carga para revisarlos). Leer sin preguntar necesita el permiso de Chrome («Permitir en cada visita»); si
    falta, «Actualizar ahora» lo pide. Todo está en «Configuración», arriba de todo. La nómina de PeopleNet se carga a mano. */
-const ARCH=[{k:"indice",f:"p",n:"Índice del protocolo",meta:"indiceR"},{k:"web",f:"u",n:"Índice de las publicadas en la web",meta:"webR"},{k:"formularios",n:"Listado de DDJJ asignadas (Pato)"}];
+// las publicadas no son un archivo: se copian de la web y se pegan, una vez por semana (Baltasar, 02/12/2026)
+const ARCH=[{k:"indice",f:"p",n:"Índice del protocolo",meta:"indiceR"},{k:"formularios",n:"Listado de DDJJ asignadas (Pato)"}];
 const AR_H={}; let IND_H=null;
 Promise.all(ARCH.map(a=>arLeer(a.k).then(h=>{ AR_H[a.k]=h||null; }))).then(()=>{ IND_H=AR_H.indice; pintarArchivosR(); setTimeout(autoR,4000); });
 const AUTO={perm:false,ok:"",corriendo:false,revisar:{},ultimo:{}};
@@ -3418,12 +3419,13 @@ function pintarArchivosR(){ const el=$("#secArchR"); if(!el) return; if(DEMO||!h
   if(AUTO.revisar[A.k]) return ["nar",`${base} · cambió y se lee distinto: revisalo`,ed?`<button class="btn sm" type="button" data-arelegir="${A.k}">Revisar</button>`:""];
   if(AUTO.perm) return ["nar",`${base} · falta el permiso de Chrome: tocá «Actualizar ahora»`,cambiar];
   const t=A.f?(M()[A.meta]||{}).t:(FORMS()||{}).leido; return ["verde",`${base} · se actualiza solo${t?" · último: "+haceMin(t):""}`,cambiar]; };
- const fp=estado(ARCH[0],F.p?`Al día hasta la escritura del ${F.p.hasta||"—"}`:"Sin índice"), fu=estado(ARCH[1],F.u?`Cargado el ${F.u.cargada}`:"Sin índice"), FF=FORMS(), ff=estado(ARCH[2],FF?`${nf(FF.filas.length)} filas`:"Sin leer");
+ const fp=estado(ARCH[0],F.p?`Al día hasta la escritura del ${F.p.hasta||"—"}`:"Sin índice"), FF=FORMS(), ff=estado(ARCH[1],FF?`${nf(FF.filas.length)} filas`:"Sin leer");
+ const du=F.u?diasDesde(F.u.cargada):null, uVieja=du!=null&&du>7;
  const fd=(F.a&&F.a.fd)||"", m=/(\d{2}\/\d{2}\/\d{4})/.exec(fd), dias=m?diasDesde(m[1]):null, vieja=dias!=null&&dias>7;
  el.innerHTML=`<div class="ar-cab"><div><h2 style="margin:0">Archivos del R:</h2><p class="ayuda" style="margin:2px 0 0">Se actualizan solos cada 5 minutos, mientras el cotejo esté abierto en una computadora de la oficina.</p></div>${ed?`<button class="btn pri" type="button" data-acc="arAhora">Actualizar ahora</button>`:""}</div>
   ${fila(fp[0],ARCH[0].n,esc(fp[1]),fp[2])}
-  ${L.u!==undefined||!ACT.r.sinWeb?fila(fu[0],ARCH[1].n,esc(fu[1]),fu[2]):""}
-  ${fila(ff[0],ARCH[2].n,esc(ff[1]),ff[2])}
+  ${fila(ff[0],ARCH[1].n,esc(ff[1]),ff[2])}
+  ${!ACT.r.sinWeb?fila(uVieja?"nar":F.u?"verde":"gris","Publicadas en la web",esc(F.u?(uVieja?`Pegada el ${F.u.cargada}: pegá la de esta semana`:`Pegada el ${F.u.cargada} · se copia de la web y se pega, una vez por semana`):"Sin cargar: copiá la lista de la web y pegala"),ed?`<button class="btn sm${uVieja||!F.u?" pri":""}" type="button" data-cargar="u">Pegar la nueva</button>`:""):""}
   ${fila(vieja?"nar":fd?"verde":"gris","Nómina de PeopleNet",esc(fd?(vieja?`Es ${fd.replace(/^al /,"del ")}: cargá la de esta semana`:`Cargada ${fd}`):"Sin cargar"),ed?`<button class="btn sm${vieja||!fd?" pri":""}" type="button" data-cargar="a">Cargar la nueva</button>`:"")}
   ${AUTO.ok?`<p class="ayuda" role="status" style="margin:8px 0 0">${esc(AUTO.ok)}</p>`:""}`; }
 function pintarTandas(){ const el=$("#secTandas"); if(!el) return; if(!hayDatos()){ el.innerHTML=""; return; }
