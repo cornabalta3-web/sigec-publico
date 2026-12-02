@@ -1413,9 +1413,15 @@ function idb(fn){
     req.onupgradeneeded = () => { req.result.createObjectStore("kv"); };
     req.onerror = () => mal(req.error);
     req.onsuccess = () => { const db = req.result;
-      const t = db.transaction("kv", "readwrite"), r = fn(t.objectStore("kv"));
+      /* fn() corre adentro del callback de IndexedDB: si tira ahí —pasa, por ejemplo, si lo que
+         se guarda no se puede clonar— la excepción no vuelve por el await y la promesa queda
+         pendiente PARA SIEMPRE, con el botón colgado. Hay que atraparla y rechazar. */
+      let t, r;
+      try{ t = db.transaction("kv", "readwrite"); r = fn(t.objectStore("kv")); }
+      catch(e){ db.close(); mal(e); return; }
       t.oncomplete = () => { db.close(); ok(r && r.result); };
-      t.onerror = () => { db.close(); mal(t.error); }; };
+      t.onerror = () => { db.close(); mal(t.error); };
+      t.onabort = () => { db.close(); mal(t.error || new Error("transacción abortada")); }; };
   });
 }
 let CARPETA = null;
@@ -1519,8 +1525,12 @@ document.getElementById("btn-carpeta").addEventListener("click", async () => {
   try{
     const d = await window.showDirectoryPicker({mode:"readwrite"});
     CARPETA = d;
-    try{ await idb(st => st.put(d, CARPETA_DB)); }catch(e){}
+    /* Si no se pudo recordar, se usa igual en esta sesión y se avisa: elegirla de nuevo mañana
+       es molesto; no poder guardar hoy, peor. */
+    let recordada = true;
+    try{ await idb(st => st.put(d, CARPETA_DB)); }catch(e){ recordada = false; }
     pintarCarpeta();
+    if(!recordada) setError("error-3","La carpeta quedó elegida para esta vez, pero no se pudo recordar para la próxima: vas a tener que volver a elegirla al abrir de nuevo.");
   }catch(e){ if(e && e.name !== "AbortError") setError("error-3","No se pudo usar esa carpeta: " + e.message); }
 });
 document.getElementById("btn-carpeta-no").addEventListener("click", async () => {
