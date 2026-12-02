@@ -1432,6 +1432,13 @@ function pintarCarpeta(){
   no.hidden = !CARPETA;
   document.getElementById("btn-download").textContent = CARPETA ? "Guardar en la carpeta" : "Descargar .docx";
   const w = document.getElementById("warn-carpeta"), wt = document.getElementById("warn-carpeta-text");
+  /* Adentro del marco el botón no puede hacer nada: se dice de entrada, no al apretarlo. */
+  const bc = document.getElementById("btn-carpeta");
+  if(!CARPETA && enElMarco()){
+    bc.title = "Adentro de SIGEC no se puede elegir la carpeta: abrí el DDJJ en su propia pestaña";
+    document.getElementById("carpeta-nombre").textContent =
+      "Descargas — para elegir una carpeta, abrí el DDJJ en su propia pestaña";
+  }else{ bc.title = ""; }
   const distinta = !!CARPETA && !mismoNombre(CARPETA.name, CARPETA_ESPERADA);
   if(distinta) wt.textContent = "Elegiste «" + CARPETA.name + "», y la que usa el equipo es «"
     + CARPETA_ESPERADA + "». Se va a guardar igual en la que elegiste. Si te equivocaste, tocá "
@@ -1492,8 +1499,19 @@ function descargar(blob, nombre){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+/* Adentro del marco de SIGEC, Chrome no deja abrir el selector de carpetas: «Cross origin sub
+   frames aren't allowed to show a file picker». Con file:// cada archivo es un origen distinto,
+   así que el marco SIEMPRE cuenta como otro origen. Es lo mismo que le pasa al turnero, que por
+   eso se abre en su propia ventana. Acá no se cambia cómo abre la herramienta —es la más usada—:
+   se detecta el marco y se ofrece el único camino que existe, abrirla aparte sólo para elegir la
+   carpeta. Lo elegido queda guardado para esta herramienta, abierta como se abra. */
+function enElMarco(){ try{ return window.self !== window.top; }catch(e){ return true; } }
 document.getElementById("btn-carpeta").addEventListener("click", async () => {
   setError("error-3","");
+  if(enElMarco()){
+    setError("error-3","Para elegir la carpeta hay que abrir el DDJJ en su propia pestaña: adentro de SIGEC, Chrome no deja abrir el selector de carpetas. Usá «Abrir en pestaña nueva», arriba a la derecha, elegí la carpeta ahí y listo: queda elegida también acá adentro.");
+    return;
+  }
   if(!window.showDirectoryPicker){
     setError("error-3","Este navegador no deja elegir una carpeta. Pasa en Firefox y en Safari; en Chrome y en Edge anda. Mientras tanto, la escritura se descarga como siempre.");
     return;
