@@ -3377,7 +3377,7 @@ function htmlFormularios(){ const F=FORMS(), ed=editable();
    abre la carga para revisarlos). Leer sin preguntar necesita el permiso de Chrome («Permitir en cada visita»); si
    falta, «Actualizar ahora» lo pide. Todo está en «Configuración», arriba de todo. La nómina de PeopleNet se carga a mano. */
 // las publicadas no son un archivo: se copian de la web y se pegan, una vez por semana (Baltasar, 02/12/2026)
-const ARCH=[{k:"indice",f:"p",n:"Índice del protocolo",meta:"indiceR"},{k:"formularios",n:"Listado de DDJJ asignadas (Pato)"}];
+const ARCH=[{k:"indice",f:"p",n:"Índice del protocolo",meta:"indiceR"},{k:"formularios",n:"Listado de DDJJ asignadas"}];
 const AR_H={}; let IND_H=null;
 Promise.all(ARCH.map(a=>arLeer(a.k).then(h=>{ AR_H[a.k]=h||null; }))).then(()=>{ IND_H=AR_H.indice; pintarArchivosR(); setTimeout(autoR,4000); });
 const AUTO={perm:false,ok:"",corriendo:false,revisar:{},ultimo:{}};
@@ -3414,7 +3414,10 @@ const haceMin=t=>{ if(!t) return ""; const m=Math.round((Date.now()-new Date(t).
 function pintarArchivosR(){ const el=$("#secArchR"); if(!el) return; if(DEMO||!hayDatos()){ el.innerHTML=""; el.classList.add("oculto"); return; } el.classList.remove("oculto");
  const F=fuentesDatos(ACT.s), ed=editable(), L=ACT.r&&ACT.r.L||{};
  const fila=(luz,tit,det,acc)=>`<div class="ar-f"><span class="ar-luz ${luz}" aria-hidden="true"></span><div><b>${tit}</b><small>${det}</small></div><span class="ar-acc">${acc||""}</span></div>`;
- const estado=(A,base)=>{ const h=AR_H[A.k]; if(!h) return ["gris",`${base?base+" · ":""}falta elegir el archivo del R:`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
+ const estado=(A,base)=>{ const h=AR_H[A.k], t0=A.f?(M()[A.meta]||{}).t:(FORMS()||{}).leido;
+  // el archivo elegido es de cada computadora; lo leído se comparte
+  if(!h&&t0) return ["gris",`${base} · leído ${haceMin(t0)} en otra computadora · en esta, elegí el archivo para que se actualice sola`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
+  if(!h) return ["gris",`${base?base+" · ":""}falta elegir el archivo del R:`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
   const cambiar=ed?`<button class="btn lnk sm" type="button" data-arelegir="${A.k}">Cambiar el archivo</button>`:"";
   if(AUTO.revisar[A.k]) return ["nar",`${base} · cambió y se lee distinto: revisalo`,ed?`<button class="btn sm" type="button" data-arelegir="${A.k}">Revisar</button>`:""];
   if(AUTO.perm) return ["nar",`${base} · falta el permiso de Chrome: tocá «Actualizar ahora»`,cambiar];
