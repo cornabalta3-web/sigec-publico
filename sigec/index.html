@@ -197,7 +197,7 @@ iframe{flex:1;width:100%;border:0;background:var(--bg);min-height:0}
     <nav class="nav" id="nav" aria-label="Herramientas"></nav>
 
     <div class="pie">
-      <span class="tx"><span class="q" id="quien">Escribanía</span><span class="sigec-version">Versión del 30/11/2026</span></span>
+      <span class="tx"><span class="q" id="quien">Escribanía</span><span class="sigec-version">Versión del 02/12/2026</span></span>
       <button class="tema" id="btnTema" type="button"></button>
     </div>
   </aside>
@@ -230,7 +230,7 @@ iframe{flex:1;width:100%;border:0;background:var(--bg);min-height:0}
           <h1>Herramientas</h1>
           <p>Elegí con qué vas a trabajar. Todo se guarda en esta computadora.</p>
         </div>
-        <div class="logos"><img src="egg-logos.png" alt="Escribanía de Gobierno · Provincia de Córdoba"></div>
+        <div class="logos"><img src="egg-logos.png" alt="Escribanía General de Gobierno · Córdoba, Gobierno de la Provincia"></div>
       </div>
       <div class="tarjetas" id="tarjetas"></div>
     </div></div>
@@ -251,8 +251,13 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
    cambia de color, se cambia también acá: el menú y la herramienta tienen que decir lo
    mismo. Las que todavía no están operativas llevan un color provisorio. */
 const HERRAMIENTAS=[
- {id:"ddjj",grupo:"Declaraciones juradas",n:"DDJJ",estado:"uso",color:"#144D83",colorOsc:"#5BA3E0",
-  d:"Escritura de declaración jurada patrimonial de funcionarios, a partir del PDF presentado.",
+ /* En su propia ventana, por lo mismo que el turnero: adentro del marco Chrome no deja abrir el
+    selector de carpetas —«Cross origin sub frames aren't allowed to show a file picker»— y el DDJJ
+    guarda la escritura directo en la carpeta donde va. Baltasar, 02/12/2026: «lo que quiero es
+    entrar a SIGEC, entrar a DDJJ, hacer una y apretar un botón que me la mande adonde hay que
+    mandarla». Embebida eso no se puede; así, sí. */
+ {id:"ddjj",grupo:"Declaraciones juradas",n:"DDJJ",estado:"uso",ventana:true,color:"#144D83",colorOsc:"#5BA3E0",
+  d:"Escritura de declaración jurada patrimonial de funcionarios, a partir del PDF presentado. Se abre en su propia ventana y guarda la escritura en la carpeta donde va.",
   url:"productos/ddjj/ddjj.html"},
  {id:"recibo",grupo:"Declaraciones juradas",n:"Recibo",estado:"uso",color:"#1A2744",colorOsc:"#8FA8D4",
   d:"La constancia de recepción de la DDJJ, y el recibí de un testimonio o una copia.",
@@ -266,7 +271,7 @@ const HERRAMIENTAS=[
  {id:"sociales",grupo:"Escrituración",n:"Escrituras sociales",estado:"uso",ventana:true,color:"#B5533C",colorOsc:"#E08A6F",
   d:"La base del barrio, los lotes con sus datos y la minuta de cada lote, armada en el momento; la revisión con la escribana. Ley 9811. Se abre en su propia ventana y se comparte por una carpeta del R:.",
   url:"productos/escrituras-sociales/escrituras-sociales.html"},
- {id:"mapa",grupo:"Escrituración",n:"Mapa de escrituras sociales",estado:"prototipo",color:"#3F6E4E",colorOsc:"#7DBF94",
+ {id:"mapa",grupo:"Escrituración",n:"Mapa de escrituras sociales",estado:"uso",color:"#3F6E4E",colorOsc:"#7DBF94",
   d:"Cada barrio o localidad con su avance y cada lote con su estado: en preparación, firmada o inscripta. Lee los lotes de escrituras-sociales y los ubica con Catastro por su nomenclatura. Sólo para la Escribanía.",
   url:"productos/mapa-sociales/mapa-sociales.html"}
 ];

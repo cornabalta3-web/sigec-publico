@@ -3358,13 +3358,13 @@ function filasListado(T){ const ti=T.findIndex(r=>r&&r.some(c=>/nombre/i.test(St
 async function formLeer(file){ const hojas=await leerArchivo(file), filas=filasListado(hojas[0].tabla);
  M().formularios={archivo:file.name,leido:new Date().toISOString(),modificado:file.lastModified?new Date(file.lastModified).toISOString():"",filas};
  if(!(await guardarMeta())) throw new Error("Se leyó, pero no se pudo guardar (el aviso de arriba dice por qué)."); FORM_IDX={f:null,m:new Map()}; return filas.length; }
-async function formElegir(){ if(!editable()) return;
+async function formElegir(){ if(!editable()) return; if(window.showOpenFilePicker){ await arElegir("formularios"); TAN.ok=AUTO.ok; pintarPestanas(); return; }
  try{ if(window.showOpenFilePicker){ const [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]}); await arGuardar("formularios",h); const n=await formLeer(await h.getFile()); TAN.ok=`Leído: ${nf(n)} filas del listado.`; }
   else { const i=document.createElement("input"); i.type="file"; i.accept=".xlsx"; i.onchange=async()=>{ try{ const n=await formLeer(i.files[0]); TAN.ok=`Leído: ${nf(n)} filas del listado.`; }catch(e){ TAN.ok=e.message; } pintarPestanas(); }; i.click(); return; } }
  catch(e){ if(e&&e.name==="AbortError") return; TAN.ok=e.message||"No se pudo leer el listado."; } pintarPestanas(); }
 async function formActualizar(){ if(!editable()) return; const h=await arLeer("formularios"); if(!h) return formElegir();
- try{ let pm=await h.queryPermission({mode:"read"}); if(pm!=="granted") pm=await h.requestPermission({mode:"read"}); if(pm!=="granted"){ TAN.ok="Chrome no dio permiso para leer el archivo."; pintarPestanas(); return; }
-  const n=await formLeer(await h.getFile()); TAN.ok=`Actualizado: ${nf(n)} filas del listado.`; }
+ try{ const t=h.d||h; let pm=await t.queryPermission({mode:"read"}); if(pm!=="granted") pm=await t.requestPermission({mode:"read"}); if(pm!=="granted"){ TAN.ok="Chrome no dio permiso para leer el archivo."; pintarPestanas(); return; }
+  const n=await formLeer(await hArchivo(h)); TAN.ok=`Actualizado: ${nf(n)} filas del listado.`; }
  catch(e){ TAN.ok=(e&&e.name==="NotFoundError")?"No encuentro el archivo donde estaba: elegilo de nuevo.":e.message||"No se pudo leer el listado."; } pintarPestanas(); }
 function htmlFormularios(){ const F=FORMS(), ed=editable();
  return `<div class="form-lis"><span><b>Listado de DDJJ asignadas</b> ${F?`<span class="ayuda" style="margin:0">· ${esc(F.archivo||"")} · leído el ${fechaHora(F.leido)} · ${nf(F.filas.length)} filas</span>`:`<span class="ayuda" style="margin:0">· todavía no se leyó: con él, quien mandó el formulario sale solo de las vencidas</span>`}</span>${ed?`<span class="row" style="gap:6px;margin-left:auto">${F?`<button class="btn sm pri" type="button" data-acc="formActualizar">Actualizar</button>`:""}<button class="btn sm" type="button" data-acc="formElegir">${F?"Elegir otro archivo":"Elegir el archivo (R:)"}</button></span>`:""}</div>`; }
@@ -3382,38 +3382,59 @@ const ARCH=[{k:"indice",f:"p",n:"Índice del protocolo",meta:"indiceR"},{k:"form
 const AR_H={}; let IND_H=null;
 Promise.all(ARCH.map(a=>arLeer(a.k).then(h=>{ AR_H[a.k]=h||null; }))).then(()=>{ IND_H=AR_H.indice; pintarArchivosR(); setTimeout(autoR,4000); });
 const AUTO={perm:false,ok:"",corriendo:false,revisar:{},ultimo:{}};
-async function permisoYa(h){ try{ return (await h.queryPermission({mode:"read"}))==="granted"; }catch(e){ return false; } }
+async function permisoYa(h){ try{ return (await (h.d||h).queryPermission({mode:"read"}))==="granted"; }catch(e){ return false; } }
+// lo guardado es el archivo, o la carpeta y el nombre ({d,n}) cuando Chrome no deja elegir el archivo (Baltasar, 02/12/2026:
+// el listado de DDJJ asignadas decía siempre «No se eligió ningún archivo»)
+const hArchivo=async h=>h.d?(await h.d.getFileHandle(h.n)).getFile():h.getFile();
+const PREF_AR={indice:/indice|índice|protocolo/i,formularios:/asignad/i};
+async function arCarpeta(k){ if(soloVer()) return; AUTO.igual=""; AUTO.elegirDe=null;
+ if(!window.showDirectoryPicker){ AUTO.ok="Este navegador no deja elegir carpetas."; pintarArchivosR(); return; }
+ let d; try{ d=await window.showDirectoryPicker({mode:"read"}); }
+ catch(e){ AUTO.ok=e&&e.name==="AbortError"?`Tampoco se eligió la carpeta (Chrome dice: ${(e&&e.message)||"cancelado"}).`:`No se pudo abrir el selector de carpetas: ${(e&&e.message)||""}`; AUTO.igual=k; pintarArchivosR(); return; }
+ const xs=[]; try{ for await(const [n,h] of d.entries()) if(h.kind==="file"&&/\.xlsx?$/i.test(n)&&!/^~\$/.test(n)) xs.push(n); }catch(e){}
+ xs.sort((a,b)=>a.localeCompare(b,"es")); const pref=xs.filter(n=>PREF_AR[k].test(n));
+ if(!xs.length){ AUTO.ok=`En la carpeta «${d.name}» no hay ningún Excel.`; pintarArchivosR(); return; }
+ if(pref.length===1||xs.length===1) return arUsar(k,{d,n:pref.length===1?pref[0]:xs[0]});
+ AUTO.ok=`En «${d.name}» hay ${xs.length} Excel: ¿cuál es?`; AUTO.elegirDe={k,d,xs:pref.length?pref:xs}; pintarArchivosR(); }
 // elegir (o cambiar) un archivo y leerlo ya
 async function arElegir(k){ if(soloVer()) return; const A=ARCH.find(a=>a.k===k); if(!A) return;
  if(!window.showOpenFilePicker){ AUTO.ok="Este navegador no deja recordar archivos (hace falta Chrome o Edge, en su propia pestaña): elegilo cada vez."; pintarArchivosR(); if(A.f) abrirCarga(A.f); else formElegir(); return; }
- let h; try{ [h]=await window.showOpenFilePicker({multiple:false}); }
- catch(e){ if(e&&e.name==="AbortError"){ AUTO.ok="No se eligió ningún archivo."; AUTO.igual=k; } else AUTO.ok=`No se pudo abrir el selector de archivos (${(e&&e.name)||"error"}): ${(e&&e.message)||""}. Si el cotejo está adentro del menú de SIGEC, abrilo en su propia pestaña.`; pintarArchivosR(); return; }
+ let h; AUTO.elegirDe=null; try{ [h]=await window.showOpenFilePicker({multiple:false}); }
+ catch(e){ if(e&&e.name==="AbortError"){ AUTO.ok=`Chrome no dejó elegir el archivo (dice: ${(e&&e.message)||"cancelado"}). Si lo elegiste y vuelve esto, probá eligiendo la carpeta donde está.`; AUTO.igual=k; } else AUTO.ok=`No se pudo abrir el selector de archivos (${(e&&e.name)||"error"}): ${(e&&e.message)||""}. Si el cotejo está adentro del menú de SIGEC, abrilo en su propia pestaña.`; pintarArchivosR(); return; }
+ return arUsar(k,h); }
+async function arUsar(k,h){ const A=ARCH.find(a=>a.k===k); AUTO.igual=""; AUTO.elegirDe=null; AUTO.viejo="";
  AR_H[k]=h; if(k==="indice") IND_H=h; AUTO.revisar[k]=false; AUTO.perm=false;
  const err=await arGuardar(k,h);
- try{ const f=await h.getFile();
+ try{ const f=await hArchivo(h);
   if(A.f){ abrirCarga(A.f); if(CARGA){ CARGA.mod=f.lastModified; CARGA.arch=A.meta; await cargarArchivo(f); } AUTO.ok=`Elegido «${f.name}»: revisalo y tocá «Usar esta lista».`; }
   else { const n=await formLeer(f); AUTO.ok=`Elegido y leído «${f.name}»: ${nf(n)} filas. Desde ahora se actualiza solo.`; } }
  catch(e){ AUTO.ok=`Se eligió el archivo, pero no se pudo leer: ${(e&&e.message)||"error"}.`; }
  if(err) AUTO.ok+=` Ojo: ${err} En esta computadora habrá que elegirlo de nuevo la próxima vez.`;
  pintarPestanas(); }
 async function arLeerUno(A,forzar){ const h=AR_H[A.k]; if(!h) return "nada"; if(!(await permisoYa(h))) return "permiso";
- const f=await h.getFile(); AUTO.ultimo[A.k]=new Date().toISOString();
+ const f=await hArchivo(h); AUTO.ultimo[A.k]=new Date().toISOString();
  if(!A.f){ const F=FORMS(), mod=f.lastModified?new Date(f.lastModified).toISOString():""; if(!forzar&&F&&F.modificado&&mod<=F.modificado) return "igual"; await formLeer(f); return "leido"; }
  const ult=(M()[A.meta]||{}).mod||0; if(!forzar&&f.lastModified<=ult) return "igual"; if(dlg&&dlg.open) return "ocupado";
  // el «close» de la carga anterior llega después y borra CARGA: se lo espera antes de abrir otra
  await new Promise(r=>setTimeout(r,80)); abrirCarga(A.f); const C=CARGA; if(!C) return "nada"; C.mod=f.lastModified; C.arch=A.meta; await cargarArchivo(f); if(CARGA!==C) return "nada";
  const cv=C.conf[C.vista]||{}, fe=filasElegidas(), prev=C.actuales.find(l=>"r:"+l.id===C.destino), n0=prev&&Array.isArray(prev.filas)?prev.filas.length:0;
- if(cv.recordada&&(C.destino.startsWith("r:")||C.destino==="todas")&&fe&&(!n0||fe.filas.length>=n0*0.9)){ await usarLista(); await new Promise(r=>setTimeout(r,80)); AUTO.revisar[A.k]=false; return "leido"; }
+ // nunca reemplazar un índice por uno que llega a una fecha anterior (Baltasar, 02/12/2026: el Excel del R: llegaba
+ // hasta el 15/10 y pisó el cargado, que llegaba al 01/12)
+ const maxF=fs=>(fs||[]).reduce((m,r)=>Math.max(m,fNum(r.fecha)||0),0), nN=fe?maxF(fe.filas):0, nP=prev?maxF(prev.filas):0;
+ if(A.f==="p"&&nP&&nN<nP){ dlg.close(); await new Promise(r=>setTimeout(r,80)); const ff=n=>`${dos(n%100)}/${dos(Math.floor(n/100)%100)}/${Math.floor(n/10000)}`;
+  AUTO.revisar[A.k]=true; AUTO.viejo=`El ${A.n.toLowerCase()} del R: llega hasta el ${ff(nN)} y el cargado hasta el ${ff(nP)}: no se usó. Abrí el Excel del R: para que se actualice, guardalo y tocá «Actualizar ahora».`; return "viejo"; }
+ if(cv.recordada&&(C.destino.startsWith("r:")||C.destino==="todas")&&fe&&(!n0||fe.filas.length>=n0*0.9)){ await usarLista(); await new Promise(r=>setTimeout(r,80)); AUTO.revisar[A.k]=false; AUTO.viejo=""; return "leido"; }
  AUTO.revisar[A.k]=true; return "revisar"; }
 async function autoR(forzar){ if(AUTO.corriendo||DEMO||!editable()||!hayDatos()) return; AUTO.corriendo=true; const hechos=[]; let falta=false, rev="";
  for(const A of ARCH){ try{ const r=await arLeerUno(A,forzar); if(r==="leido") hechos.push(A.n); if(r==="permiso") falta=true; if(r==="revisar") rev=A.n; }catch(e){ /* sin conexión al R: o el archivo se movió: se vuelve a probar en 5 minutos */ } }
  AUTO.perm=falta; const hora=fechaHora(new Date()).slice(-5);
- if(rev) AUTO.ok=`${rev}: cambió, pero se lee distinto que la vez anterior. Revisalo y tocá «Usar esta lista».`;
+ if(AUTO.viejo&&!hechos.length) AUTO.ok=AUTO.viejo;
+ else if(rev) AUTO.ok=`${rev}: cambió, pero se lee distinto que la vez anterior. Revisalo y tocá «Usar esta lista».`;
  else if(hechos.length) AUTO.ok=`${yLista(hechos)}: ${hechos.length===1?"actualizado":"actualizados"} a las ${hora}.`;
  else if(forzar&&!falta) AUTO.ok=`Todo al día (${hora}).`;
  AUTO.corriendo=false; pintarPestanas(); }
 // «Actualizar ahora»: pide el permiso que falte (hace falta un clic) y lee todo de nuevo
-async function arAhora(){ if(soloVer()) return; for(const A of ARCH){ const h=AR_H[A.k]; if(h){ try{ if(!(await permisoYa(h))) await h.requestPermission({mode:"read"}); }catch(e){} } } await autoR(true); }
+async function arAhora(){ if(soloVer()) return; for(const A of ARCH){ const h=AR_H[A.k]; if(h){ try{ if(!(await permisoYa(h))) await (h.d||h).requestPermission({mode:"read"}); }catch(e){} } } await autoR(true); }
 async function autoPermitir(){ await arAhora(); }
 async function indiceR(otro){ if(otro) return arElegir("indice"); if(!AR_H.indice) return arElegir("indice"); await arAhora(); }
 setInterval(()=>autoR(false),5*60*1000);
@@ -3426,6 +3447,7 @@ function pintarArchivosR(){ const el=$("#secArchR"); if(!el) return; if(DEMO||!h
   if(!h&&t0) return ["gris",`${base} · leído ${haceMin(t0)} en otra computadora · en esta, elegí el archivo para que se actualice sola`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
   if(!h) return ["gris",`${base?base+" · ":""}falta elegir el archivo del R:`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
   const cambiar=ed?`<button class="btn lnk sm" type="button" data-arelegir="${A.k}">Cambiar el archivo</button>`:"";
+  if(AUTO.revisar[A.k]&&A.k==="indice"&&AUTO.viejo) return ["nar",`${base} · el archivo del R: está más viejo que lo cargado: no se usó`,ed?`<button class="btn sm" type="button" data-arelegir="${A.k}">Cambiar el archivo</button>`:""];
   if(AUTO.revisar[A.k]) return ["nar",`${base} · cambió y se lee distinto: revisalo`,ed?`<button class="btn sm" type="button" data-arelegir="${A.k}">Revisar</button>`:""];
   if(AUTO.perm) return ["nar",`${base} · falta el permiso de Chrome: tocá «Actualizar ahora»`,cambiar];
   const t=A.f?(M()[A.meta]||{}).t:(FORMS()||{}).leido; return ["verde",`${base} · se actualiza solo${t?" · último: "+haceMin(t):""}`,cambiar]; };
@@ -3437,7 +3459,7 @@ function pintarArchivosR(){ const el=$("#secArchR"); if(!el) return; if(DEMO||!h
   ${fila(ff[0],ARCH[1].n,esc(ff[1]),ff[2])}
   ${!ACT.r.sinWeb?fila(uVieja?"nar":F.u?"verde":"gris","Publicadas en la web",esc(F.u?(uVieja?`Pegada el ${F.u.cargada}: pegá la de esta semana`:`Pegada el ${F.u.cargada} · se copia de la web y se pega, una vez por semana`):"Sin cargar: copiá la lista de la web y pegala"),ed?`<button class="btn sm${uVieja||!F.u?" pri":""}" type="button" data-cargar="u">Pegar la nueva</button>`:""):""}
   ${fila(vieja?"nar":fd?"verde":"gris","Nómina de PeopleNet",esc(fd?(vieja?`Es ${fd.replace(/^al /,"del ")}: cargá la de esta semana`:`Cargada ${fd}`):"Sin cargar"),ed?`<button class="btn sm${vieja||!fd?" pri":""}" type="button" data-cargar="a">Cargar la nueva</button>`:"")}
-  ${AUTO.ok?`<p class="ayuda" role="status" style="margin:8px 0 0">${esc(AUTO.ok)}${AUTO.igual&&ed?` Si Chrome no deja elegirlo desde ahí: <button class="btn sm" type="button" data-arigual="${AUTO.igual}">Cargarlo igual</button> <span>(se lee una vez, sin actualizarse solo)</span>`:""}</p>`:""}`; }
+  ${AUTO.ok?`<p class="ayuda" role="status" style="margin:8px 0 0">${esc(AUTO.ok)}${AUTO.elegirDe&&ed?` ${AUTO.elegirDe.xs.map((n,i)=>`<button class="btn sm" type="button" data-arcarp="${i}">${esc(n)}</button>`).join(" ")}`:""}${AUTO.igual&&ed?` <button class="btn sm pri" type="button" data-arcarpeta="${AUTO.igual}">Elegir la carpeta</button> <button class="btn sm" type="button" data-arigual="${AUTO.igual}">Cargarlo igual</button> <span>(«Cargarlo igual» lo lee una vez, sin actualizarse solo)</span>`:""}</p>`:""}`; }
 // el selector común: siempre anda, pero no se puede recordar el archivo
 function arIgual(k){ const A=ARCH.find(a=>a.k===k); if(!A) return; AUTO.igual=""; if(A.f){ abrirCarga(A.f); const b=$("#cArchivo"); if(b) b.click(); return; }
  const i=document.createElement("input"); i.type="file"; i.accept=".xlsx"; i.onchange=async()=>{ try{ const n=await formLeer(i.files[0]); AUTO.ok=`Leído «${i.files[0].name}»: ${nf(n)} filas. Así no se actualiza solo: hay que volver a cargarlo cuando cambie.`; }catch(e){ AUTO.ok=(e&&e.message)||"No se pudo leer."; } pintarPestanas(); }; i.click(); }
@@ -3957,7 +3979,26 @@ const LLAVE_NO="Eso es la llave de GitHub (empieza con «github_pat_»). Acá va
 async function crudoDe(x,clave){ if(!esObj(x)) return null; if(!x.pierri) return desenvolver(x,clave);
  const P=await entrarPierri(x.u,clave); if(!P) return null; x.n=P.n; x.r=P.r;   // el nombre y el perfil, los de Ley Pierri (usuarios.json no está firmado)
  try{ return await abrirSellado(P.priv,x,INFO_COTEJO); }catch(e){ throw errN(P.r==="admin"?"pierriCambioAdmin":"pierriCambio"); } }
-async function salirNube(){ clearTimeout(T_SUBIR); NUBE=null; TRAER=null; if(WEB){ TOKEN_MEM=""; location.reload(); return; }   // lo que esté en camino ve que ya no hay sesión y se corta
+/* La sesión abierta por 6 horas (Baltasar, 02/12/2026: «cada vez que actualice no tenga que poner la contraseña, dejame
+   la sesión iniciada por 6 hs aprox»). En la web, al entrar queda en esta computadora —en IndexedDB, base
+   `sigec-cotejo-sesion`— la llave del cotejo y la de GitHub (ésta cifrada con una llave que el navegador no deja sacar),
+   con su vencimiento. Al recargar, si no venció, se entra sola. Los datos no quedan: se bajan de nuevo. «Salir» la borra.
+   Mientras dura, quien abra el cotejo en esta computadora entra con tu usuario. */
+const SES_DB="sigec-cotejo-sesion", SES_H=6;
+const sesAbrir=()=>new Promise((ok,mal)=>{ let r; try{ r=indexedDB.open(SES_DB,1); }catch(e){ mal(e); return; } r.onupgradeneeded=()=>{ if(!r.result.objectStoreNames.contains("s")) r.result.createObjectStore("s"); }; r.onsuccess=()=>ok(r.result); r.onerror=()=>mal(r.error); });
+const sesPedir=async(modo,f)=>{ const d=await sesAbrir(); return new Promise((ok,mal)=>{ const t=d.transaction("s",modo), q=f(t.objectStore("s")); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>mal(t.error); }); };
+async function sesGuardar(n,token){ if(!WEB||!n||!token) return; try{ const k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]), iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(token));
+  await sesPedir("readwrite",s=>s.put({u:n.u,n:n.n,pierri:n.pierri,rol:n.rol,llave:n.llave,k,iv,ct,hasta:Date.now()+SES_H*36e5},"web")); }catch(e){} }
+async function sesBorrar(){ try{ await sesPedir("readwrite",s=>s.delete("web")); }catch(e){} }
+async function sesRetomar(){ if(!WEB) return false; let x; try{ x=await sesPedir("readonly",s=>s.get("web")); }catch(e){ return false; }
+ if(!x||!x.u||!x.llave||!(x.hasta>Date.now())){ if(x) await sesBorrar(); return false; }
+ let token; try{ token=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:x.iv},x.k,x.ct)); }catch(e){ await sesBorrar(); return false; }
+ TOKEN_MEM=token; const n={u:x.u,n:x.n||"",pierri:!!x.pierri,rol:x.rol||"",llave:x.llave,base:null,sha:null,vuelta:0,ult:"",subidas:new Set(),estado:"",error:"",prog:""};
+ try{ await unirse(n); }catch(e){ TOKEN_MEM=""; NUBE=null; if(e&&(e.c==="token"||e.c==="acceso")) await sesBorrar(); return false; }
+ try{ localStorage.setItem(USUARIO_K,x.u); }catch(e){} SES_HASTA=x.hasta; return true; }
+let SES_HASTA=0;
+async function salirNube(){ clearTimeout(T_SUBIR); NUBE=null; TRAER=null; if(WEB){ TOKEN_MEM=""; await sesBorrar(); location.reload(); return; }   // lo que esté en camino ve que ya no hay sesión y se corta
  if(db){ try{ await pedir("meta","readwrite",s=>s.delete("nube")); await pedir("meta","readwrite",s=>s.delete("llave")); }catch(e){} }
  if(dlg.open) dlg.close(); await pintar(); }
 
@@ -4154,6 +4195,7 @@ async function enviarNube(){ const P=NUBE_PASO, f=$("#fNube"); if(!f) return;
   try{ await unirse(await sesionNueva(x.u,crudo,x.pierri?{n:x.n||x.u,pierri:true,rol:x.r||""}:{})); }catch(e){ TOKEN_MEM=""; if(e&&e.c==="cancelado") return; return malNube(txtDlg(e)); }
   // la llave queda en esta computadora sólo cuando ya se sabe que el usuario y la clave son buenos
   if(tk) await guardarToken(x.u,c,tk);
+  if(WEB&&NUBE){ await sesGuardar(NUBE,token); SES_HASTA=Date.now()+SES_H*36e5; }
   try{ if(!WEB) localStorage.setItem(QUIEN_K,quienNube()); localStorage.setItem(USUARIO_K,x.u); }catch(e){}
   ocupadoNube("Bajando las listas…"); TAB=null; await pintar(); if(vivo()) dlg.close(); return sincronizar(); }
  if(P==="tokenW"){ const tk=valN("#nTok").trim().replace(/^Bearer\s+/i,""), c=valN("#nC"); if(!tk) return malNube("Pegá la llave de GitHub.","#nTok"); if(!c) return malNube("Escribí tu clave.","#nC"); if(esLlaveGH(c)) return malNube(LLAVE_NO,"#nC");
@@ -4327,7 +4369,7 @@ async function enviarTraer(P,f){ if(SOLO_VER()) return; const vivo=()=>dlg.open&
 // una vuelta en curso no cuenta por sí sola: si sube algo, pendiente() ya da verdadero (lo de acá difiere de la base)
 const sinSubir=()=>!!NUBE&&(pendiente()||[...LISTAS.keys()].some(id=>!NUBE.subidas.has(id)&&referenciada(id)));
 function pasoSalir(){ const pend=WEB?sinSubir():pendiente();
- if(WEB){ $("#dlgCont").innerHTML=`<div class="dlg-cab"><h2 id="dlgTit">Salir del cotejo</h2></div><div class="dlg-cuerpo"><p style="margin:0">Se cierra la sesión y se borra de esta página lo que se bajó. Para volver, se entra de nuevo con el usuario y la clave.</p>${pend?`<p class="aviso" style="margin:0">Hay cambios que todavía no subieron a GitHub: si salís ahora, se pierden. Tocá «Actualizar ahora» y esperá a que diga «al día».</p>`:""}</div>
+ if(WEB){ $("#dlgCont").innerHTML=`<div class="dlg-cab"><h2 id="dlgTit">Salir del cotejo</h2></div><div class="dlg-cuerpo"><p style="margin:0">Se cierra la sesión y se borra de esta página lo que se bajó. Para volver, se entra de nuevo con el usuario y la clave.${SES_HASTA>Date.now()?` Si no salís, la sesión queda abierta en esta computadora hasta las ${fechaHora(new Date(SES_HASTA)).slice(-5)}: conviene salir si la computadora es de otra persona.`:""}</p>${pend?`<p class="aviso" style="margin:0">Hay cambios que todavía no subieron a GitHub: si salís ahora, se pierden. Tocá «Actualizar ahora» y esperá a que diga «al día».</p>`:""}</div>
    <div class="dlg-pie"><span></span><div class="row"><button class="btn" type="button" data-acc="cerrarDlg">Cancelar</button><button class="btn ${pend?"":"pri"}" type="button" data-acc="nubeSalirSi">${pend?"Salir igual":"Salir"}</button></div></div>`;
   if(!dlg.open) dlg.showModal(); return; }
  $("#dlgCont").innerHTML=`<div class="dlg-cab"><h2 id="dlgTit">Salir del cotejo compartido</h2></div><div class="dlg-cuerpo"><p style="margin:0">${SOLO_VER()?"Lo bajado queda en esta computadora y deja de actualizarse.":"Lo cargado queda en esta computadora, pero deja de subir y de bajar."} Para volver a entrar se pide el usuario y la clave.</p>${pend?`<p class="aviso" style="margin:0">Hay cambios de esta computadora que todavía no subieron: si salís ahora, los demás no los ven.</p>`:""}</div>
@@ -4481,6 +4523,8 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
  if(d.cidi!=null){ copiarCidi(b); return; }
  if(d.arelegir!=null){ arElegir(d.arelegir); return; }
  if(d.arigual!=null){ arIgual(d.arigual); return; }
+ if(d.arcarpeta!=null){ arCarpeta(d.arcarpeta); return; }
+ if(d.arcarp!=null){ const E=AUTO.elegirDe; if(E) arUsar(E.k,{d:E.d,n:E.xs[+d.arcarp]}); return; }
  if(d.tani!=null){ TAN.i=+d.tani; TAN.sel=""; TAN.f=""; TAN.ok=""; pintarTandas(); const nb=$(`[data-tani="${CSS.escape(d.tani)}"]`); if(nb) nb.focus(); return; }
  if(d.tanf!=null){ TAN.f=d.tanf; pintarTandas(); const nb=$(`[data-tanf="${CSS.escape(d.tanf)}"]`); if(nb) nb.focus(); return; }
  if(d.tansel!=null){ TAN.sel=d.tansel; TAN.ok=""; pintarTandas(); focoSig(); return; }
@@ -4588,7 +4632,7 @@ window.addEventListener("focus",()=>{ revisarOtraVentana(); if(NUBE) sincronizar
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ revisarOtraVentana(); if(NUBE) sincronizar(); } });
 
 (async function iniciar(){
- if(WEB){ await pintar(); pasoEntrarWeb(); return; }
+ if(WEB){ await pintar(); if(await sesRetomar()){ TAB=null; await pintar(); sincronizar(); return; } pasoEntrarWeb(); return; }
  try{ db=await abrirDB(); const m=await pedir("meta","readonly",s=>s.get("estado"));
   if(m&&Array.isArray(m.semanas)){ META=Object.assign(metaVacia(),m); REV=m.rev||0; delete META.vistos; } }
  catch(e){ db=null; sinGuardar=true; }
