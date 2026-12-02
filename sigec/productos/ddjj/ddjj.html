@@ -188,6 +188,9 @@
   .doc-preview:focus{outline:2px solid var(--gold); outline-offset:4px;}
   .filename-row{display:flex; align-items:center; gap:10px; margin:16px 0;}
   .filename-row input{flex:1;}
+  .carpeta-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:14px 0 2px; font-size:13.5px;}
+  .carpeta-row #carpeta-nombre{color:var(--ink-soft); min-width:0; overflow-wrap:anywhere;}
+  .carpeta-row #carpeta-nombre.puesta{color:var(--ink); font-weight:600;}
   .filename-row span.ext{color:var(--ink-soft); font-size:13.5px;}
   .copy-status{font-size:12.5px; color:var(--ok); margin-left:8px;}
   #apikey-card summary{cursor:pointer; font-size:13.5px; color:var(--ink-soft);}
@@ -443,6 +446,15 @@ try{ if(window.self!==window.top) document.documentElement.classList.add('embebi
           <input type="text" id="filename-input" value="">
           <span class="ext">.docx</span>
         </div>
+        <!-- Guardar directo en la carpeta donde va la escritura, sin pasar por Descargas y
+             sin copiarla a mano. La carpeta se elige una vez por computadora. -->
+        <div class="carpeta-row">
+          <span class="field-label">Guardar en</span>
+          <span id="carpeta-nombre">Descargas (la carpeta del navegador)</span>
+          <button class="secondary" type="button" id="btn-carpeta">Elegir carpeta…</button>
+          <button class="secondary" type="button" id="btn-carpeta-no" hidden>Volver a Descargas</button>
+        </div>
+        <div class="warn-box" id="warn-carpeta">⚠ <span id="warn-carpeta-text"></span></div>
         <div class="actions">
           <button class="secondary" id="btn-back-2">Volver a los datos</button>
           <button class="secondary" id="btn-copy">Copiar texto</button>
@@ -1377,6 +1389,129 @@ async function buildDocxBlob(runs, title){
   return zip.generateAsync({type:"blob"});
 }
 
+/* ════════════ La carpeta donde va la escritura ════════════
+   El handle de carpeta no entra en localStorage: va en IndexedDB. Lo que se aprendió en el R:
+   con las otras herramientas y acá se da por sabido: el disco bloquea por extensión —los .bat
+   y los .json no se pueden crear desde Chrome (NoModificationAllowedError)—, así que si el
+   .docx tampoco se deja, se prueba .html y después .txt, y queda recordada la que anduvo.
+   Nunca se reemplaza un archivo: si el nombre existe, se agrega (2), (3)…
+   Y si algo falla, SIEMPRE queda la descarga de siempre: la escritura no se pierde nunca. */
+const CARPETA_DB = "escrituras_carpeta", EXT_OK = "escrituras_ext_carpeta";
+/* La carpeta que usa el equipo. Si algún día se renombra, se cambia ACÁ y en ningún otro lado;
+   la ruta completa no hace falta —y además el navegador nunca la expone: de la carpeta elegida
+   sólo se puede leer su nombre—. No bloquea: si no coincide, guarda igual y avisa, porque
+   renombrarla es legítimo y dejar a alguien sin poder guardar sería peor. */
+const CARPETA_ESPERADA = "DDJJ CONTROLADAS";
+function mismoNombre(a, b){
+  const limpiar = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+  return limpiar(a) === limpiar(b);
+}
+function idb(fn){
+  return new Promise((ok,mal) => {
+    const req = indexedDB.open("ddjj", 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore("kv"); };
+    req.onerror = () => mal(req.error);
+    req.onsuccess = () => { const db = req.result;
+      const t = db.transaction("kv", "readwrite"), r = fn(t.objectStore("kv"));
+      t.oncomplete = () => { db.close(); ok(r && r.result); };
+      t.onerror = () => { db.close(); mal(t.error); }; };
+  });
+}
+let CARPETA = null;
+async function cargarCarpeta(){
+  try{ CARPETA = await idb(st => st.get(CARPETA_DB)) || null; }catch(e){ CARPETA = null; }
+  pintarCarpeta();
+}
+function pintarCarpeta(){
+  const n = document.getElementById("carpeta-nombre"), no = document.getElementById("btn-carpeta-no");
+  if(!n) return;
+  n.textContent = CARPETA ? CARPETA.name : "Descargas (la carpeta del navegador)";
+  n.classList.toggle("puesta", !!CARPETA);
+  document.getElementById("btn-carpeta").textContent = CARPETA ? "Cambiar carpeta…" : "Elegir carpeta…";
+  no.hidden = !CARPETA;
+  document.getElementById("btn-download").textContent = CARPETA ? "Guardar en la carpeta" : "Descargar .docx";
+  const w = document.getElementById("warn-carpeta"), wt = document.getElementById("warn-carpeta-text");
+  const distinta = !!CARPETA && !mismoNombre(CARPETA.name, CARPETA_ESPERADA);
+  if(distinta) wt.textContent = "Elegiste «" + CARPETA.name + "», y la que usa el equipo es «"
+    + CARPETA_ESPERADA + "». Se va a guardar igual en la que elegiste. Si te equivocaste, tocá "
+    + "«Cambiar carpeta…»; si la carpeta del equipo cambió de nombre, avisá para que se corrija "
+    + "en la herramienta.";
+  w.classList.toggle("show", distinta);
+}
+async function permisoCarpeta(d){
+  try{
+    if((await d.queryPermission({mode:"readwrite"})) === "granted") return true;
+    return (await d.requestPermission({mode:"readwrite"})) === "granted";
+  }catch(e){ return false; }
+}
+async function nombreLibre(d, base, ext){
+  for(let i=1;i<50;i++){
+    const n = base + (i>1 ? " ("+i+")" : "") + ext;
+    try{ await d.getFileHandle(n); }catch(e){ if(e && e.name === "NotFoundError") return n; throw e; }
+  }
+  return base + " (" + Date.now() + ")" + ext;
+}
+function contenidoPara(ext, blob, html, texto){
+  if(ext === ".docx") return blob;
+  if(ext === ".html") return '<!doctype html><html lang="es"><head><meta charset="utf-8"></head>'
+    + '<body style="margin:0;padding:3.5cm 1.7cm .6cm 5.3cm;font-family:Cambria,Georgia,serif;font-size:12pt">'
+    + '<div style="text-align:justify;line-height:28.5pt">' + html + '</div></body></html>';
+  return texto;
+}
+/* Devuelve {ok:true, donde} o {ok:false, motivo}. Nunca tira: quien llama decide si descarga. */
+async function guardarEnCarpeta(blob, base, html, texto){
+  if(!CARPETA) return {ok:false, motivo:"sin carpeta"};
+  if(!(await permisoCarpeta(CARPETA))) return {ok:false, motivo:"Chrome no dio permiso sobre la carpeta."};
+  const pref = localStorage.getItem(EXT_OK);
+  const exts = [...new Set([pref || ".docx", ".docx", ".html", ".txt"])];
+  let ultimo = null;
+  for(const ext of exts){
+    let n = null;
+    try{
+      n = await nombreLibre(CARPETA, base, ext);
+      const fh = await CARPETA.getFileHandle(n, {create:true});
+      const w = await fh.createWritable();
+      await w.write(contenidoPara(ext, blob, html, texto));
+      await w.close();
+      try{ if(ext !== pref) localStorage.setItem(EXT_OK, ext); }catch(e){}
+      return {ok:true, donde: CARPETA.name + " › " + n, ext};
+    }catch(e){
+      ultimo = e;
+      if(n){ try{ await CARPETA.removeEntry(n); }catch(e2){} }
+      /* Sin permiso o carpeta que ya no está: cambiar de extensión no arregla nada. */
+      if(e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.name === "NotFoundError")) break;
+    }
+  }
+  return {ok:false, motivo: ultimo ? (ultimo.name + ": " + ultimo.message) : "no se pudo escribir"};
+}
+function descargar(blob, nombre){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+document.getElementById("btn-carpeta").addEventListener("click", async () => {
+  setError("error-3","");
+  if(!window.showDirectoryPicker){
+    setError("error-3","Este navegador no deja elegir una carpeta. Pasa en Firefox y en Safari; en Chrome y en Edge anda. Mientras tanto, la escritura se descarga como siempre.");
+    return;
+  }
+  try{
+    const d = await window.showDirectoryPicker({mode:"readwrite"});
+    CARPETA = d;
+    try{ await idb(st => st.put(d, CARPETA_DB)); }catch(e){}
+    pintarCarpeta();
+  }catch(e){ if(e && e.name !== "AbortError") setError("error-3","No se pudo usar esa carpeta: " + e.message); }
+});
+document.getElementById("btn-carpeta-no").addEventListener("click", async () => {
+  CARPETA = null;
+  try{ await idb(st => st.delete(CARPETA_DB)); }catch(e){}
+  pintarCarpeta();
+});
+cargarCarpeta();
+
 document.getElementById("btn-download").addEventListener("click", async () => {
   setError("error-3","");
   try{
@@ -1384,11 +1519,17 @@ document.getElementById("btn-download").addEventListener("click", async () => {
     if(!runs.length){ setError("error-3","No hay contenido para generar."); return; }
     const name = document.getElementById("filename-input").value.trim() || "Escritura";
     const blob = await buildDocxBlob(runs, name);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = name + ".docx";
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    const prev = document.getElementById("doc-preview");
+    const r = await guardarEnCarpeta(blob, name, prev.innerHTML, prev.innerText || prev.textContent || "");
+    if(r.ok){
+      const aviso = document.getElementById("copy-status");
+      aviso.textContent = "Guardada en " + r.donde;
+      setTimeout(() => { aviso.textContent = ""; }, 8000);
+      if(r.ext && r.ext !== ".docx") setError("error-3","OJO: esa carpeta no deja crear .docx, así que se guardó como " + r.ext + ". Para tener el Word, usá «Descargar» y copialo a mano.");
+    }else{
+      descargar(blob, name + ".docx");
+      if(r.motivo !== "sin carpeta") setError("error-3","No se pudo guardar en la carpeta (" + r.motivo + "), así que se descargó como siempre. La escritura no se perdió.");
+    }
     /* Lo que se descarga es lo que se firma, así que es lo que tiene que quedar archivado.
        Antes el historial conservaba el borrador anterior a la corrección, y también el
        nombre viejo. */
@@ -1462,6 +1603,6 @@ showPanel(1);
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 03/11/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 02/12/2026</p>
 </body>
 </html>
