@@ -1681,7 +1681,7 @@ function pintarCab(){ const s=ACT.s;
 
 function pintarBandas(){ let h="";
  if(typeof AUTO!=="undefined"&&AUTO.perm&&!DEMO) h+=`<div class="banda warn"><span><b>Para que el índice y el listado del R: se actualicen solos,</b> Chrome tiene que dar permiso. Tocá «Permitir» y elegí «Permitir en cada visita»: no vuelve a preguntar.</span><button class="btn sm" type="button" data-acc="autoPermitir">Permitir</button></div>`;
- if(typeof AUTO!=="undefined"&&AUTO.ok&&!DEMO) h+=`<div class="banda info"><span>${esc(AUTO.ok)}</span><button class="btn lnk sm" type="button" data-acc="autoOk">Listo</button></div>`;
+ if(typeof AUTO!=="undefined"&&AUTO.ok&&!DEMO&&TAB!=="carga") h+=`<div class="banda info"><span>${esc(AUTO.ok)}</span><button class="btn lnk sm" type="button" data-acc="autoOk">Listo</button></div>`;
  const V=vencidas(); if(V.ven||V.pv) h+=`<div class="banda ${V.ven?"mal":"warn"}"><span><b>${V.ven?`${nf(V.ven)} ${V.ven===1?"persona notificada está vencida":"personas notificadas están vencidas"}${V.venF?` (${V.venF===V.ven?(V.ven===1?"mandó":"todas mandaron"):nf(V.venF)+(V.venF===1?" mandó":" mandaron")} el formulario y no ${V.venF===1?"firmó":"firmaron"} en el plazo)`:""}.`:""}</b>${V.pv?` ${nf(V.pv)} ${V.pv===1?"vence":"vencen"} en los próximos ${AVISO_D} días hábiles.`:""}${V.cum?` ${nf(V.cum)} ${V.cum===1?"mandó el formulario y todavía no firmó":"mandaron el formulario y todavía no firmaron"}.`:""}</span><span class="row" style="gap:6px"><button class="btn sm" type="button" data-acc="verVencidas" data-q="${V.ven?"ven":"pv"}">${V.ven?"Ver las vencidas":"Ver las que vencen"}</button>${V.ven?`<button class="btn sm" type="button" data-acc="excelVencidas">Bajar el Excel de las vencidas</button>`:""}</span></div>`;
  if(DEMO) h+=`<div class="banda info"><span><b>Es un ejemplo, con personas y números inventados.</b> Se puede cargar, confirmar y descargar; no se guarda nada.</span><button class="btn sm" type="button" data-acc="salirDemo">Salir del ejemplo</button></div>`;
  if(conflicto&&!DEMO) h+=`<div class="banda mal"><span><b>Otra ventana del cotejo guardó cambios.</b> Lo último que se hizo en esta ventana no se guardó, para no pisar lo de la otra. Recargá para seguir con lo más nuevo.</span><button class="btn sm" type="button" data-acc="recargar">Recargar</button></div>`;
@@ -3389,7 +3389,7 @@ const hArchivo=async h=>h.d?(await h.d.getFileHandle(h.n)).getFile():h.getFile()
 const PREF_AR={indice:/indice|índice|protocolo/i,formularios:/asignad/i};
 async function arCarpeta(k){ if(soloVer()) return; AUTO.igual=""; AUTO.elegirDe=null;
  if(!window.showDirectoryPicker){ AUTO.ok="Este navegador no deja elegir carpetas."; pintarArchivosR(); return; }
- let d; try{ d=await window.showDirectoryPicker({mode:"read"}); }
+ let d; try{ d=await window.showDirectoryPicker({mode:"read",id:"cotejo-c-"+k,startIn:"desktop"}); }
  catch(e){ AUTO.ok=e&&e.name==="AbortError"?`Tampoco se eligió la carpeta (Chrome dice: ${(e&&e.message)||"cancelado"}).`:`No se pudo abrir el selector de carpetas: ${(e&&e.message)||""}`; AUTO.igual=k; pintarArchivosR(); return; }
  const xs=[]; try{ for await(const [n,h] of d.entries()) if(h.kind==="file"&&/\.xlsx?$/i.test(n)&&!/^~\$/.test(n)) xs.push(n); }catch(e){}
  xs.sort((a,b)=>a.localeCompare(b,"es")); const pref=xs.filter(n=>PREF_AR[k].test(n));
@@ -3399,8 +3399,11 @@ async function arCarpeta(k){ if(soloVer()) return; AUTO.igual=""; AUTO.elegirDe=
 // elegir (o cambiar) un archivo y leerlo ya
 async function arElegir(k){ if(soloVer()) return; const A=ARCH.find(a=>a.k===k); if(!A) return;
  if(!window.showOpenFilePicker){ AUTO.ok="Este navegador no deja recordar archivos (hace falta Chrome o Edge, en su propia pestaña): elegilo cada vez."; pintarArchivosR(); if(A.f) abrirCarga(A.f); else formElegir(); return; }
- let h; AUTO.elegirDe=null; try{ [h]=await window.showOpenFilePicker({multiple:false}); }
- catch(e){ if(e&&e.name==="AbortError"){ AUTO.ok=`Chrome no dejó elegir el archivo (dice: ${(e&&e.message)||"cancelado"}). Si lo elegiste y vuelve esto, probá eligiendo la carpeta donde está.`; AUTO.igual=k; } else AUTO.ok=`No se pudo abrir el selector de archivos (${(e&&e.name)||"error"}): ${(e&&e.message)||""}. Si el cotejo está adentro del menú de SIGEC, abrilo en su propia pestaña.`; pintarArchivosR(); return; }
+ let h; AUTO.elegirDe=null; const t0=Date.now();
+ // la ventana arranca en el Escritorio, con un id por archivo: si arranca en la última carpeta del R: y Chrome no la puede
+ // abrir, corta sin mostrar la ventana (Baltasar, 02/12/2026: «no se abre ninguna ventana»)
+ try{ [h]=await window.showOpenFilePicker({multiple:false,id:"cotejo-"+k,startIn:"desktop"}); }
+ catch(e){ if(e&&e.name==="AbortError"){ AUTO.ok=Date.now()-t0<1500?`Chrome no abrió la ventana para elegir (dice: ${(e&&e.message)||"cancelado"}). Tocá «Cargarlo igual».`:`Chrome no dejó elegir el archivo (dice: ${(e&&e.message)||"cancelado"}). Probá eligiendo la carpeta donde está.`; AUTO.igual=k; } else AUTO.ok=`No se pudo abrir el selector de archivos (${(e&&e.name)||"error"}): ${(e&&e.message)||""}. Si el cotejo está adentro del menú de SIGEC, abrilo en su propia pestaña.`; pintarArchivosR(); return; }
  return arUsar(k,h); }
 async function arUsar(k,h){ const A=ARCH.find(a=>a.k===k); AUTO.igual=""; AUTO.elegirDe=null; AUTO.viejo="";
  AR_H[k]=h; if(k==="indice") IND_H=h; AUTO.revisar[k]=false; AUTO.perm=false;
@@ -3420,7 +3423,7 @@ async function arLeerUno(A,forzar){ const h=AR_H[A.k]; if(!h) return "nada"; if(
  const cv=C.conf[C.vista]||{}, fe=filasElegidas(), prev=C.actuales.find(l=>"r:"+l.id===C.destino), n0=prev&&Array.isArray(prev.filas)?prev.filas.length:0;
  // nunca reemplazar un índice por uno que llega a una fecha anterior (Baltasar, 02/12/2026: el Excel del R: llegaba
  // hasta el 15/10 y pisó el cargado, que llegaba al 01/12)
- const maxF=fs=>(fs||[]).reduce((m,r)=>Math.max(m,fNum(r.fecha)||0),0), nN=fe?maxF(fe.filas):0, nP=prev?maxF(prev.filas):0;
+ const hoyN=(d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate())(new Date()), maxF=fs=>(fs||[]).reduce((m,r)=>{ const n=fNum(r.fecha)||0; return n<=hoyN?Math.max(m,n):m; },0), nN=fe?maxF(fe.filas):0, nP=prev?maxF(prev.filas):0;
  if(A.f==="p"&&nP&&nN<nP){ dlg.close(); await new Promise(r=>setTimeout(r,80)); const ff=n=>`${dos(n%100)}/${dos(Math.floor(n/100)%100)}/${Math.floor(n/10000)}`;
   AUTO.revisar[A.k]=true; AUTO.viejo=`El ${A.n.toLowerCase()} del R: llega hasta el ${ff(nN)} y el cargado hasta el ${ff(nP)}: no se usó. Abrí el Excel del R: para que se actualice, guardalo y tocá «Actualizar ahora».`; return "viejo"; }
  if(cv.recordada&&(C.destino.startsWith("r:")||C.destino==="todas")&&fe&&(!n0||fe.filas.length>=n0*0.9)){ await usarLista(); await new Promise(r=>setTimeout(r,80)); AUTO.revisar[A.k]=false; AUTO.viejo=""; return "leido"; }
