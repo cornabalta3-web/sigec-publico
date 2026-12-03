@@ -1402,6 +1402,14 @@ const CARPETA_DB = "escrituras_carpeta", EXT_OK = "escrituras_ext_carpeta";
    sólo se puede leer su nombre—. No bloquea: si no coincide, guarda igual y avisa, porque
    renombrarla es legítimo y dejar a alguien sin poder guardar sería peor. */
 const CARPETA_ESPERADA = "DDJJ CONTROLADAS";
+/* La del equipo lleva el año: en 2026 es «DDJJ CONTROLADAS 2026» (y al lado sigue la vieja, sin
+   año). Vale con año o sin él, así el año que viene no hay que tocar nada. */
+function esLaDelEquipo(nombre){
+  const limpio = String(nombre||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+  const base = CARPETA_ESPERADA.toUpperCase();
+  return limpio === base || new RegExp("^" + base + " (19|20)\\d\\d$").test(limpio);
+}
 function mismoNombre(a, b){
   const limpiar = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
@@ -1445,7 +1453,7 @@ function pintarCarpeta(){
     document.getElementById("carpeta-nombre").textContent =
       "Descargas — para elegir una carpeta, abrí el DDJJ en su propia pestaña";
   }else{ bc.title = ""; }
-  const distinta = !!CARPETA && !mismoNombre(CARPETA.name, CARPETA_ESPERADA);
+  const distinta = !!CARPETA && !esLaDelEquipo(CARPETA.name);
   if(distinta) wt.textContent = "Elegiste «" + CARPETA.name + "», y la que usa el equipo es «"
     + CARPETA_ESPERADA + "». Se va a guardar igual en la que elegiste. Si te equivocaste, tocá "
     + "«Cambiar carpeta…»; si la carpeta del equipo cambió de nombre, avisá para que se corrija "
@@ -1475,7 +1483,7 @@ function contenidoPara(ext, blob, html, texto){
 /* Devuelve {ok:true, donde} o {ok:false, motivo}. Nunca tira: quien llama decide si descarga. */
 async function guardarEnCarpeta(blob, base, html, texto){
   if(!CARPETA) return {ok:false, motivo:"sin carpeta"};
-  if(!(await permisoCarpeta(CARPETA))) return {ok:false, motivo:"Chrome no dio permiso sobre la carpeta."};
+  if(!(await permisoCarpeta(CARPETA))) return {ok:false, motivo:"Chrome no dio permiso para guardar en la carpeta. Cuando pregunte si dejás que guarde los cambios, hay que aceptar"};
   const pref = localStorage.getItem(EXT_OK);
   const exts = [...new Set([pref || ".docx", ".docx", ".html", ".txt"])];
   let ultimo = null;
@@ -1523,8 +1531,15 @@ document.getElementById("btn-carpeta").addEventListener("click", async () => {
     return;
   }
   try{
-    const d = await window.showDirectoryPicker({mode:"readwrite"});
+    /* Se elige SÓLO PARA VER, y el permiso de escritura se pide aparte. Con {mode:"readwrite"}
+       Chrome en Windows cancela solo, sin mostrar ningún cartel (AbortError apenas se aprieta
+       «Seleccionar carpeta»: lo grabó Baltasar en la oficina el 03/12/2026, y hay un error
+       abierto en Chromium con el mismo síntoma; Edge no lo tiene). Elegir para ver no falla.
+       El permiso se pide acá mismo y, si Chrome no lo da todavía, se vuelve a pedir al apretar
+       «Guardar en la carpeta», que es un clic nuevo. */
+    const d = await window.showDirectoryPicker({mode:"read", id:"ddjj-carpeta"});
     CARPETA = d;
+    try{ await d.requestPermission({mode:"readwrite"}); }catch(e){}
     /* Se pinta ANTES de recordarla: lo que se ve no puede depender de IndexedDB. */
     pintarCarpeta();
     /* Si no se pudo recordar, se usa igual en esta sesión y se avisa: elegirla de nuevo mañana
@@ -1538,7 +1553,7 @@ document.getElementById("btn-carpeta").addEventListener("click", async () => {
        que se eligió la carpeta, no cambió nada y la escritura se fue a Descargas sin un aviso.
        Por eso ahora se dice siempre, con lo que contestó Chrome. */
     const que = e && e.name === "AbortError"
-      ? "No quedó elegida ninguna carpeta. Después de elegirla, Chrome pregunta si dejás que la herramienta edite los archivos: hay que aceptar («Editar archivos» o «Permitir»)."
+      ? "No quedó elegida ninguna carpeta: se cerró la ventana sin elegir, o Chrome no la dejó usar."
       : "No se pudo usar esa carpeta.";
     setError("error-3", que + " Chrome dijo: " + ((e && (e.name + " — " + e.message)) || "nada"));
   }
