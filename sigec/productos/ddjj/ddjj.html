@@ -1525,13 +1525,23 @@ document.getElementById("btn-carpeta").addEventListener("click", async () => {
   try{
     const d = await window.showDirectoryPicker({mode:"readwrite"});
     CARPETA = d;
+    /* Se pinta ANTES de recordarla: lo que se ve no puede depender de IndexedDB. */
+    pintarCarpeta();
     /* Si no se pudo recordar, se usa igual en esta sesión y se avisa: elegirla de nuevo mañana
        es molesto; no poder guardar hoy, peor. */
     let recordada = true;
     try{ await idb(st => st.put(d, CARPETA_DB)); }catch(e){ recordada = false; }
-    pintarCarpeta();
     if(!recordada) setError("error-3","La carpeta quedó elegida para esta vez, pero no se pudo recordar para la próxima: vas a tener que volver a elegirla al abrir de nuevo.");
-  }catch(e){ if(e && e.name !== "AbortError") setError("error-3","No se pudo usar esa carpeta: " + e.message); }
+  }catch(e){
+    /* El AbortError no es sólo «cerré la ventana»: Chrome lo da también si no se aceptó el
+       aviso de editar archivos, o si la carpeta le parece protegida. En el R: pasó (03/12/2026)
+       que se eligió la carpeta, no cambió nada y la escritura se fue a Descargas sin un aviso.
+       Por eso ahora se dice siempre, con lo que contestó Chrome. */
+    const que = e && e.name === "AbortError"
+      ? "No quedó elegida ninguna carpeta. Después de elegirla, Chrome pregunta si dejás que la herramienta edite los archivos: hay que aceptar («Editar archivos» o «Permitir»)."
+      : "No se pudo usar esa carpeta.";
+    setError("error-3", que + " Chrome dijo: " + ((e && (e.name + " — " + e.message)) || "nada"));
+  }
 });
 document.getElementById("btn-carpeta-no").addEventListener("click", async () => {
   CARPETA = null;
@@ -1556,7 +1566,9 @@ document.getElementById("btn-download").addEventListener("click", async () => {
       if(r.ext && r.ext !== ".docx") setError("error-3","OJO: esa carpeta no deja crear .docx, así que se guardó como " + r.ext + ". Para tener el Word, usá «Descargar» y copialo a mano.");
     }else{
       descargar(blob, name + ".docx");
-      if(r.motivo !== "sin carpeta") setError("error-3","No se pudo guardar en la carpeta (" + r.motivo + "), así que se descargó como siempre. La escritura no se perdió.");
+      setError("error-3", r.motivo === "sin carpeta"
+        ? "Se descargó en Descargas porque no hay ninguna carpeta elegida. Para que vaya directo a DDJJ CONTROLADAS, tocá «Elegir carpeta…»."
+        : "No se pudo guardar en la carpeta (" + r.motivo + "), así que se descargó como siempre. La escritura no se perdió.");
     }
     /* Lo que se descarga es lo que se firma, así que es lo que tiene que quedar archivado.
        Antes el historial conservaba el borrador anterior a la corrección, y también el
@@ -1631,6 +1643,6 @@ showPanel(1);
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 02/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 03/12/2026</p>
 </body>
 </html>
