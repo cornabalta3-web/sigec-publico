@@ -1444,7 +1444,8 @@ function pintarCarpeta(){
   n.classList.toggle("puesta", !!CARPETA);
   document.getElementById("btn-carpeta").textContent = CARPETA ? "Cambiar carpeta…" : "Elegir carpeta…";
   no.hidden = !CARPETA;
-  document.getElementById("btn-download").textContent = CARPETA ? "Guardar en la carpeta" : "Descargar .docx";
+  document.getElementById("btn-download").textContent = CARPETA ? "Guardar en la carpeta"
+    : (window.showSaveFilePicker && !enElMarco() ? "Guardar .docx…" : "Descargar .docx");
   const w = document.getElementById("warn-carpeta"), wt = document.getElementById("warn-carpeta-text");
   /* Adentro del marco el botón no puede hacer nada: se dice de entrada, no al apretarlo. */
   const bc = document.getElementById("btn-carpeta");
@@ -1506,6 +1507,31 @@ async function guardarEnCarpeta(blob, base, html, texto){
   }
   return {ok:false, motivo: ultimo ? (ultimo.name + ": " + ultimo.message) : "no se pudo escribir"};
 }
+/* «Guardar como», con la ventana de Windows. Es la salida para cuando Chrome no deja elegir la
+   carpeta: el 03/12/2026, en la oficina, showDirectoryPicker cancelaba solo apenas se elegía
+   DDJJ CONTROLADAS 2026, con read y con readwrite (hay un error abierto en Chromium: pasa en
+   Windows, también en carpetas locales, y Edge no lo tiene). Esta ventana es otra y recuerda la
+   última carpeta por el id: la primera vez se busca la carpeta; las siguientes, se aprieta
+   «Guardar». Devuelve "ok", "no" (no hay esa ventana, o se cerró sin guardar) o "rechazado"
+   (la carpeta no dejó escribir); si no es "ok", quien llama descarga como siempre. */
+async function guardarComo(blob, nombre){
+  if(!window.showSaveFilePicker || enElMarco()) return "no";
+  let fh;
+  try{
+    fh = await window.showSaveFilePicker({
+      id: "ddjj-escritura", suggestedName: nombre + ".docx",
+      types: [{description: "Documento de Word",
+        accept: {"application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]}}]
+    });
+  }catch(e){ return "no"; }
+  try{
+    const w = await fh.createWritable(); await w.write(blob); await w.close();
+  }catch(e){ try{ await fh.remove(); }catch(e2){} return "rechazado"; }
+  const aviso = document.getElementById("copy-status");
+  aviso.textContent = "Guardada: " + fh.name;
+  setTimeout(() => { aviso.textContent = ""; }, 8000);
+  return "ok";
+}
 function descargar(blob, nombre){
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1553,7 +1579,7 @@ document.getElementById("btn-carpeta").addEventListener("click", async () => {
        que se eligió la carpeta, no cambió nada y la escritura se fue a Descargas sin un aviso.
        Por eso ahora se dice siempre, con lo que contestó Chrome. */
     const que = e && e.name === "AbortError"
-      ? "No quedó elegida ninguna carpeta: se cerró la ventana sin elegir, o Chrome no la dejó usar."
+      ? "No quedó elegida ninguna carpeta: se cerró la ventana sin elegir, o Chrome no la dejó usar (le pasa a Chrome en Windows). Usá «Guardar .docx…»: abre la ventana de Guardar como; la primera vez buscá DDJJ CONTROLADAS 2026, y después la recuerda."
       : "No se pudo usar esa carpeta.";
     setError("error-3", que + " Chrome dijo: " + ((e && (e.name + " — " + e.message)) || "nada"));
   }
@@ -1580,9 +1606,12 @@ document.getElementById("btn-download").addEventListener("click", async () => {
       setTimeout(() => { aviso.textContent = ""; }, 8000);
       if(r.ext && r.ext !== ".docx") setError("error-3","OJO: esa carpeta no deja crear .docx, así que se guardó como " + r.ext + ". Para tener el Word, usá «Descargar» y copialo a mano.");
     }else{
+      const gc = r.motivo === "sin carpeta" ? await guardarComo(blob, name) : "no";
+      if(gc === "ok"){ actualizarEnHistorial(name, document.getElementById("doc-preview").innerHTML); return; }
       descargar(blob, name + ".docx");
-      setError("error-3", r.motivo === "sin carpeta"
-        ? "Se descargó en Descargas porque no hay ninguna carpeta elegida. Para que vaya directo a DDJJ CONTROLADAS, tocá «Elegir carpeta…»."
+      if(gc === "rechazado") setError("error-3","Esa carpeta no dejó guardar el Word, así que se descargó en Descargas. La escritura no se perdió.");
+      else setError("error-3", r.motivo === "sin carpeta"
+        ? (window.showSaveFilePicker && !enElMarco() ? "Se descargó en Descargas porque se cerró la ventana de Guardar sin guardar." : "Se descargó en Descargas.")
         : "No se pudo guardar en la carpeta (" + r.motivo + "), así que se descargó como siempre. La escritura no se perdió.");
     }
     /* Lo que se descarga es lo que se firma, así que es lo que tiene que quedar archivado.
