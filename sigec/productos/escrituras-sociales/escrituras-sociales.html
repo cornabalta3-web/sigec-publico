@@ -6030,6 +6030,7 @@ function pintarLoteSolo(){
      desaparecían. Se ven igual, y se avisa que no salen en la minuta hasta marcarlos en la base. */
   const campos=(P.campos||[]).filter(c=>c==="superficie"?(hayBase&&pide.has(c)&&!traeSuperficie(l.descripcion)):(!hayBase||pide.has(c)||SIEMPRE_CAMPOS.has(c)||(c==="barrio"&&pide.has("lote")))); if(!campos.length) return;
   h+='<div class="parte"><h3>'+P.t+(P.aclara?'<span class="aclara">'+P.aclara+'</span>':"")+'</h3>';
+  if(P.inf==="not"&&congeladaRev(l)) h+='<div class="alerta calma"><b>Ya está en «'+LISTAS+'»</b>Si cambiás el notarial, cambia también en esa escritura: el Word se rehace solo y sigue controlada.</div>';
   const sinMarca=hayBase?campos.filter(c=>!pide.has(c)&&SIEMPRE_CAMPOS.has(c)):[];
   if(sinMarca.length) h+='<div class="alerta tibia"><b>En la base no encontré dónde va '+(sinMarca.length>1?"esto":"este dato")+'</b>'+esc(sinMarca.map(c=>(CAMPO[c]||{r:c}).r).join(", "))+': lo que cargues queda guardado, pero en la minuta sale lo que tenga escrito la base en ese lugar. Para que salga lo de cada lote: en la base, seleccioná ese dato y tocá qué es.</div>';
   GRUPOS.forEach(g=>{ const cs=g.filter(c=>campos.includes(c)); if(!cs.length) return;
@@ -6093,9 +6094,9 @@ function pintarInformes(cert,b,t,l,dis){
  /* lo pegado del PDF puede traer caracteres de control, que dejan el Word ilegible. Sólo ésos */
  const lim=v=>v.replace(/[\u000B\u000C\u0085\u2028\u2029]/g," ").replace(/[\u0000-\u0008\u000E-\u001F\u007F-\u009F\uFFFE\uFFFF]/g,"").replace(/[\u00A0\u2007\u202F]/g," ");
  const limpiar=x=>{ const v=x.value, pos=x.selectionStart, a=lim(v.slice(0,pos)), z=lim(v.slice(pos)); if(a+z!==v){ x.value=a+z; x.setSelectionRange(a.length,a.length); } };
- box.querySelectorAll("textarea[data-inf]").forEach(x=>x.addEventListener("input",()=>{ limpiar(x); infDe(l)[x.dataset.inf]=x.value; pintarEstadoInf(cert,l,lugar,false); guardar(); pintarComoVa(b,t,l); }));
+ box.querySelectorAll("textarea[data-inf]").forEach(x=>x.addEventListener("input",()=>{ limpiar(x); infDe(l)[x.dataset.inf]=x.value; if(cert==="not") notarialAControlada(b,t,l); pintarEstadoInf(cert,l,lugar,false); guardar(); pintarComoVa(b,t,l); }));
  box.querySelectorAll("[data-quitar]").forEach(x=>x.addEventListener("click",()=>{
-  delete infDe(l)[x.dataset.quitar]; guardar(); pintarInformes(cert,b,t,l,false); pintarComoVa(b,t,l); const m=$("#mas_"+cert); if(m) m.focus(); }));
+  delete infDe(l)[x.dataset.quitar]; if(cert==="not") notarialAControlada(b,t,l); guardar(); pintarInformes(cert,b,t,l,false); pintarComoVa(b,t,l); const m=$("#mas_"+cert); if(m) m.focus(); }));
  $$("#menu_"+cert+" button[data-inf]").forEach(bt=>{ bt.disabled=tieneInf(l,bt.dataset.inf); });
  const mas=$("#mas_"+cert), menu=$("#menu_"+cert); if(!mas||!menu) return;
  /* salir del menú con Tab lo cierra: el foco no puede quedar en algo que el menú tapa. El menú
@@ -6103,7 +6104,7 @@ function pintarInformes(cert,b,t,l,dis){
  if(!menu.dataset.atado){ menu.dataset.atado="1"; menu.addEventListener("focusout",e=>{ const a=e.relatedTarget; if(a&&!menu.contains(a)&&a!==mas){ menu.hidden=true; mas.setAttribute("aria-expanded","false"); } }); }
  mas.onclick=e=>{ e.stopPropagation(); const abrir=menu.hidden; cerrarMenus(); menu.hidden=!abrir; mas.setAttribute("aria-expanded",abrir?"true":"false"); if(abrir){ const x=menu.querySelector("button:not(:disabled)"); if(x) x.focus(); } };
  menu.onclick=e=>{ const x=e.target.closest("button[data-inf]"); if(!x||x.disabled) return; e.stopPropagation();
-  const k=x.dataset.inf; infDe(l)[k]=""; cerrarMenus(); guardar(); pintarInformes(cert,b,t,l,false);
+  const k=x.dataset.inf; infDe(l)[k]=""; if(cert==="not") notarialAControlada(b,t,l); cerrarMenus(); guardar(); pintarInformes(cert,b,t,l,false);
   /* la inhibición cambia lo que dice el notarial y las notas del gravamen y la otra anotación */
   if(k==="inh") pintarInformes("not",b,t,l,false);
   pintarComoVa(b,t,l);
@@ -6227,6 +6228,22 @@ function ecoCampo(c,l,b,t){
  if(c==="parc"&&!v&&l.lote&&/^\d+$/.test(l.lote)) return "del lote sale "+String(l.lote).padStart(3,"0")+": se completa al salir del campo";
  return d.eco||"";
 }
+/* El notarial que se carga en una controlada entra en ella (Baltasar, 09/12/2026, Melo: «pone el nuevo número y no
+   se cambia»). El número, la fecha y lo que informa pasan a lo aprobado, que sigue aprobado si no tenía otro cambio, y la
+   copia del R: y «Listas para imprimir» se rehacen al dejar de escribir. No vuelve a control (plan, respuesta 7). */
+let NOT_RELOJ=null;
+function notarialAControlada(b,t,l){
+ if(!congeladaRev(l)) return;
+ const c=l.revisada.cong, v=c.lote||{}, J=x=>JSON.stringify(x==null?null:x), inf=x=>x&&x.inf?{inh:x.inf.inh,gra:x.inf.gra,otr:x.inf.otr}:null;
+ if(String(v.certNot||"")===String(l.certNot||"")&&String(v.certNotFecha||"")===String(l.certNotFecha||"")&&J(inf(v))===J(inf(l))) return;
+ let r0; try{ r0=runsComparar(b,t,l); }catch(e){ return; }
+ const igual=mismoQueAprobado(t,l,textoDe(r0),firmaFormato(r0));
+ const n=COPIA(c); n.lote=n.lote||{}; n.lote.certNot=l.certNot; n.lote.certNotFecha=l.certNotFecha;
+ if(l.inf||n.lote.inf){ n.lote.inf=Object.assign({},n.lote.inf||{}); ["inh","gra","otr"].forEach(k=>{ if(l.inf&&k in l.inf) n.lote.inf[k]=COPIA(l.inf[k]); else delete n.lote.inf[k]; }); }
+ l.revisada.cong=n;
+ if(igual){ const rc=runsComparar(b,t,l); l.revisada.texto=textoDe(rc); l.revisada.fmt=firmaFormato(rc); }
+ clearTimeout(NOT_RELOJ); NOT_RELOJ=setTimeout(()=>{ guardarCopiaEnR(b,t,l,"aprobada").then(x=>{ if(!x||!x.ok){ l.revisada.copiaPend=true; guardar(true); } avisoCopia(x,"El notarial nuevo ya está en la escritura de "+loteCorto(l)+"."); }); },1500);
+}
 function atarCampos(b,t,l){
  const v=$("#v-lote"), pintas=[];
  v.querySelectorAll("[data-campo]").forEach(el=>{
@@ -6235,6 +6252,7 @@ function atarCampos(b,t,l){
   pinta(); pintas.push(pinta);
   el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{ if(c==="nomen"&&!soloDig(l.nomen)&&!l.nomenPartes&&NOMEN_C.some(k=>l[k])) l.nomenPartes=NOMEN_C.map(k=>String(l[k]||""));
    l[c]=el.value; if(c==="nomen") repartirNomen(l); pinta();
+   if(c==="certNot"||c==="certNotFecha") notarialAControlada(b,t,l);
    if(c==="descripcion"&&l.descripcion!==l.descripcionLetras){ const ba=$("#bLetrasAtras"); if(ba) ba.remove(); }
    /* escrita a mano y distinta de la de la tanda, ya no la sigue (10/11/2026) */
    resAMano(t,l,c);
@@ -8969,6 +8987,6 @@ window.SOCIALES={DB,armarRuns,ctxDe,fundir,plantillaModelo,detectar,marcar,texto
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 30/11/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 09/12/2026</p>
 </body>
 </html>
