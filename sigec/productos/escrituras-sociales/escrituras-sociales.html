@@ -8798,7 +8798,9 @@ function vigilarListas(){
    /* también si la cita de la principal cambió después de dejar el Word (20/11/2026) */
    if(!congeladaRev(l)) continue;
    if(l.revisada.copiaPend){ try{ const x=await guardarCopiaEnR(b,t,l,"aprobada"); if(x&&x.ok){ delete l.revisada.copiaPend; guardar(true); } }catch(e){} continue; }
-   const cp=huellaListas(t,l); if(!l.listaR||(l.revisada.citaR||"")===cp) continue;
+   /* la que quedó en .html porque el Word estaba abierto se vuelve a probar como Word (10/12/2026: «hay algunas que están
+      en formato Google») */
+   const cp=huellaListas(t,l); if(!l.listaR||((l.revisada.citaR||"")===cp&&!/\.html$/i.test(l.listaR))) continue;
    try{ const runs=runsDelLote(b,t,l).runs;
     { const bd=await carpetaBarrio(b,raiz); if(await ponerEnListas(bd,l,runs)) rehechas.push(loteCorto(l)); }
     l.revisada.citaR=cp; guardar(true); }catch(e){} }
@@ -8812,6 +8814,21 @@ function vigilarListas(){
    try{ const bd=await carpetaBarrio(b,raiz); await sacarDeListas(bd,l); salen.push(loteCorto(l)); }catch(e){}
   }
   if(salen.length){ guardar(true); avisar("Saqué de «Listas para imprimir» "+(salen.length===1?"la minuta del "+salen[0]:"las de "+salen.join(", "))+": cambió después de aprobada. Vuelve, nueva, cuando la escribana la apruebe otra vez."); }
+  /* Repetidas (Baltasar, 10/12/2026: «en listas para imprimir hay una banda de archivos»): cuando el Word de antes no se
+     pudo borrar —abierto en otra computadora— o lo dejó otra computadora con el número viejo en el nombre, quedaba al
+     lado del nuevo. Se deja uno por expediente, el último que se escribió, y los demás salen. Los archivos sin
+     expediente de este barrio no se tocan. */
+  let fuera=0;
+  for(const b of DB.barrios) if(!ES_EJEMPLO(b)){
+   const exps=new Set(); for(const t of b.tandas||[]) for(const l of t.lotes||[]) if(String(l.expediente||"").trim()) exps.add(String(l.expediente).trim().replace(/\//g,"-"));
+   if(!exps.size) continue;
+   let dh=null; try{ const ns=await carpetasDe(raiz); if(!ns.some(n=>normN(n)===normN(b.nombre))) continue; const bd=await carpetaBarrio(b,raiz); dh=await bd.h.getDirectoryHandle(LISTAS); }catch(e){ continue; }
+   const por=new Map();
+   try{ for await (const [n,h] of dh.entries()){ if(h.kind!=="file") continue; const m=/ - Expte (.+)\.(docx|html|txt)$/.exec(n); if(!m||!exps.has(m[1])) continue;
+    let tm=0; try{ tm=(await h.getFile()).lastModified; }catch(e){} if(!por.has(m[1])) por.set(m[1],[]); por.get(m[1]).push({n,tm}); } }catch(e){ continue; }
+   for(const xs of por.values()){ if(xs.length<2) continue; xs.sort((x,y)=>y.tm-x.tm); for(const x of xs.slice(1)) try{ await dh.removeEntry(x.n); fuera++; }catch(e){} }
+  }
+  if(fuera) avisar("En «Listas para imprimir» había "+(fuera===1?"un Word repetido":fuera+" Word repetidos")+" de la misma escritura: dejé el último de cada una.");
  },1500);
 }
 const nombreEnListas=l=>nombreArchivoOk((String(l.nroEscritura||"").trim()?"Escritura N° "+String(l.nroEscritura).trim()+" - ":"")+nombreLote(l)+" - Lote "+(l.lote||"")+" Mza "+(l.mza||"")+(String(l.expediente||"").trim()?" - Expte "+String(l.expediente).trim().replace(/\//g,"-"):""));
@@ -8987,6 +9004,6 @@ window.SOCIALES={DB,armarRuns,ctxDe,fundir,plantillaModelo,detectar,marcar,texto
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 09/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 10/12/2026</p>
 </body>
 </html>
