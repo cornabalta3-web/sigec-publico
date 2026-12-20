@@ -5410,12 +5410,56 @@ function filasPorEscribana(b,xs,fila,gk,pl){
 function accionesFila(b,t,l,designa){
  const d='data-b="'+b.id+'" data-l="'+l.id+'"', otra=cargoDe(l)==="Sustituta"?"General":"Sustituta";
  const fija=(l.estado==="firmada"||l.estado==="inscripta")&&!ADMIN();
- const items=['<button type="button" role="menuitem" data-acc="carat1" '+d+'>Imprimir la carátula</button>']
+ const items=['<button type="button" role="menuitem" data-acc="carat1" '+d+'>Imprimir la carátula</button>','<button type="button" role="menuitem" data-acc="documental" '+d+'>Documentación</button>']
   .concat(designa?['<button type="button" role="menuitem" data-acc="pasarA" '+d+'>Pasársela a otra persona…</button>']:[])
   .concat(designa&&!fija?['<button type="button" role="menuitem" data-acc="cambiarEsc" '+d+'>Pasarla a la '+esc(CARGO_TXT[otra])+'</button>']:[]);
  return '<span class="fila-acc"><button type="button" class="abrir-bt" data-acc="lote" '+d+'>Abrir</button>'
   +'<button type="button" class="tres-bt" data-fmenu aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de '+esc(nombreLote(l))+'" title="Más opciones">⋯</button>'
   +'<span class="fmenu" role="menu" hidden>'+items.join("")+'</span></span>';
+}
+/* La documental de cada escritura (Baltasar, 21/12/2026: «el apartado de documentación es básicamente la documental de cada
+   escritura»): los papeles que van agregados, sacados del texto mismo de la escritura, tal como sale. Cada «agrego a la
+   presente», «corre(n) agregada(s) a la presente» o «que agrego a la presente» es un papel de esta carpeta; cada «corre(n)
+   agregada(s) a la Escritura número …» es uno que está en la principal. El papel es lo que viene antes de la frase, desde
+   el último «;», «:» o punto, recortado a lo que lo nombra («con el Decreto …», «conforme al plano …»). */
+const DOC_ANCLA=/(?:,?\s*(?:cuyas?\s+copias?(?:\s+certificadas?)?(?:\s+por\s+mí)?|que\s+en\s+copias?(?:\s+certificadas?)?(?:\s+por\s+mí)?|que)\s+)?(?:agrego|corren?\s+agregad[ao]s?|acompaño|adjunto)\s+a\s+la\s+(presente(?:\s+escritura)?|Escritura\s+número\s+[^,;]*)/gi;
+function documentalDe(b,t,l){
+ const {runs}=runsDelLote(b,t,l), tx=textoDe(runs||[]).replace(/\s+/g," "), out=[], visto=new Set();
+ const NOM=/\b((?:[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+\s+)+)([A-ZÁÉÍÓÚÑÜ]{2,}(?:\s+[A-ZÁÉÍÓÚÑÜ]{2,})*)\b/g, NO_NOM=/^(Departamento|Comuna|Municipalidad|Provincia|Barrio|Localidad|Lote|Manzana|Ley|Registro|Sección|Matrícula|Escribana|Juzgado)\b/;
+ const KW=/\b(Resoluci[oó]n|Decreto|Ordenanza|Acta|Expediente|Ley|Partida|Sentencia|plano|Certificado|Constancia|Poder|Estatuto)\b/gi;
+ const FIN=/,|;|\s+y\s+(?:su|sus|por|el|la|los|las)\s|\s+cuy|\s+donde\s|\s+por\s+la\s+cual|\s+que\s|\s+en\s+los\s+autos/i;
+ const corto=x=>{ x=x.replace(/^[\s,;.]+|[\s,;.]+$/g,""); if(x.length>140){ const k=x.search(/\s+de\s+fecha\s/i); if(k>20) x=x.slice(0,k); } if(x.length>160) x=x.slice(0,160).replace(/\s\S*$/,"")+"…";
+  x=x.replace(/^([A-ZÁÉÍÓÚÑ]{2,}(?:\s+[A-ZÁÉÍÓÚÑ]{2,})*)/,w=>w.charAt(0)+w.slice(1).toLowerCase()); return x.charAt(0).toUpperCase()+x.slice(1); };
+ const poner=(doc,enPrincipal,donde)=>{ doc=corto(doc); const c=doc.toLowerCase()+"|"+enPrincipal; if(!doc||visto.has(c)) return; visto.add(c); out.push({doc,enPrincipal,donde}); };
+ let m, prev=0; DOC_ANCLA.lastIndex=0;
+ while((m=DOC_ANCLA.exec(tx))){
+  const enPrincipal=/^Escritura/i.test(m[1]), donde=enPrincipal?m[1].replace(/\s+/g," ").trim():"", seg=tx.slice(prev,m.index); prev=m.index+m[0].length;
+  const ultFrase=(x)=>{ const k=Math.max(x.lastIndexOf(";"),x.lastIndexOf(":"),x.search(/\.\s+[A-ZÁÉÍÓÚÑ][^.]*$/)); return k>=0?x.slice(k+1):x; };
+  if(/documentos?\s+idóneos?/i.test(seg.slice(-200))){
+   /* el documento de las personas: los nombres de la frase (el apellido en mayúscula) */
+   const fr=tx.slice(0,m.index), ns=[]; let x, ini=0; const MK=/COMPARECEN|por\s+una\s+parte|por\s+otra\s+parte|por\s+la\s+otra|doy\s+fe\./gi; while((x=MK.exec(fr))) ini=x.index; NOM.lastIndex=0;
+   const zona=fr.slice(ini); while((x=NOM.exec(zona))){ const n=(x[1]+x[2]).trim(); if(!NO_NOM.test(n)&&!ns.includes(n)) ns.push(n); }
+   poner("Documento de identidad"+(ns.length?" de "+(ns.length>2?ns.slice(0,-1).join("; ")+" y "+ns[ns.length-1]:ns.join(" y ")):""),enPrincipal,donde); continue; }
+  const num=seg.search(/(?:^|[\s;:])\d+\)\s/);
+  if(num>=0){ seg.slice(num).split(/(?:^|[\s;:]+(?:y\s+)?)\d+\)\s+/).filter(x=>x.trim()).forEach(it=>{ const f=it.search(FIN); poner(f>0?it.slice(0,f):it,enPrincipal,donde); }); continue; }
+  const fr=ultFrase(seg); let hubo=false; KW.lastIndex=0; let k;
+  while((k=KW.exec(fr))){ const resto=fr.slice(k.index), f=resto.slice(k[0].length).search(FIN); poner(f>=0?resto.slice(0,k[0].length+f):resto,enPrincipal,donde); hubo=true; if(f>=0) KW.lastIndex=k.index+k[0].length+f; }
+  if(!hubo) poner(fr.slice(-120),enPrincipal,donde);
+ }
+ return out;
+}
+function verDocumental(b,t,l){
+ if(!b.base.runs.length){ avisar("Todavía no hay minuta base: la documental sale del texto de la escritura.",true); return; }
+ const xs=documentalDe(b,t,l), aca=xs.filter(x=>!x.enPrincipal), otras=new Map();
+ xs.filter(x=>x.enPrincipal).forEach(x=>{ if(!otras.has(x.donde)) otras.set(x.donde,[]); otras.get(x.donde).push(x); });
+ const li=a=>'<li style="margin:0 0 6px">'+esc(a.doc)+'</li>', lista=ys=>'<ol style="margin:0;padding-left:22px">'+ys.map(li).join("")+'</ol>';
+ const html='<div style="max-height:56vh;overflow:auto;margin-top:6px">'
+  +(aca.length?'<p style="margin:8px 0 4px"><b>Van en esta carpeta</b> <span class="hint">('+aca.length+')</span></p>'+lista(aca):"")
+  +[...otras].map(([d,ys])=>'<p style="margin:14px 0 4px"><b>Corren agregados a la '+esc(/\*{3}/.test(d)?"principal de la tanda (todavía sin número)":d.replace(/^Escritura/,"Escritura"))+'</b> <span class="hint">('+ys.length+')</span></p>'+lista(ys)).join("")
+  +(xs.length?"":'<p class="hint">El texto no dice que se agregue ningún papel.</p>')
+  +'<p class="hint" style="margin-top:12px">Sale del texto de la escritura, de cada «agrego a la presente» y «corren agregadas a…». Si falta un papel, falta en el texto.</p></div>';
+ preguntar("<b>Documentación</b> · "+esc(nombreLote(l))+" · "+esc(loteCorto(l)),"Listo",()=>{},html);
+ $("#dlgNo").style.display="none";
 }
 function cerrarMenusFila(){ document.querySelectorAll("#v-tablero .fmenu:not([hidden])").forEach(m=>{ m.hidden=true; const bt=m.previousElementSibling; if(bt) bt.setAttribute("aria-expanded","false"); }); }
 document.addEventListener("click",e=>{ if(!e.target.closest(".fila-acc")) cerrarMenusFila(); });
@@ -5455,6 +5499,7 @@ function accionTablero(acc,bid,tid,lid,el){
  if(acc==="base") ir("base",{b:bid});
  if(acc==="lote") ir("lote",{b:bid,l:lid});
  if(acc==="carat1"){ cerrarMenusFila(); ir("caratula",{b:bid,l:lid}); return; }
+ if(acc==="documental"){ cerrarMenusFila(); const u=b&&ubicar(b,lid); if(u) verDocumental(b,u.t,u.l); return; }
  if(acc==="cambiarEsc"&&puedeDesignar()){ cerrarMenusFila(); const u=b&&ubicar(b,lid); if(!u) return; u.l.escribana=cargoDe(u.l)==="Sustituta"?"General":"Sustituta";
   guardar(); pintarTablero(); avisar(nombreLote(u.l)+": ahora la revisa la "+CARGO_TXT[cargoDe(u.l)]+"."); return; }
  if(acc==="pasarA"&&puedeDesignar()){ cerrarMenusFila(); const u=b&&ubicar(b,lid); if(!u) return; const l=u.l;
