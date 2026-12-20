@@ -901,7 +901,18 @@ tr.subgrupo td{border-top:0}
 #v-tablero .lotes-card .tabla td.c-est .aviso-der{margin:0 12px 0 0}
 #v-tablero .lotes-card .tabla .et.lista-et{display:inline-block;min-width:76px;text-align:center;font-size:13px}
 #v-tablero .lotes-card .tabla .et.nl{background:transparent;color:var(--muted);border-color:var(--campo,#D0D5DD)}
+#v-tablero .lotes-card .tabla td.c-resp{display:none}
+.fila-acc{display:inline-flex;align-items:center;gap:2px;margin-left:14px;vertical-align:middle}
+.abrir-bt{border:1px solid var(--line);background:var(--pap);color:var(--tx);font-weight:700;font-size:13.5px;padding:5px 14px;border-radius:8px;cursor:pointer}
+.abrir-bt:hover{background:var(--tx);color:var(--pap);border-color:var(--tx)}
+tr.fila:hover .abrir-bt{border-color:var(--tx)}
+.tres-bt{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;font-weight:700;padding:4px 9px;border-radius:8px;cursor:pointer}
+.tres-bt:hover,.tres-bt[aria-expanded="true"]{background:var(--bone);color:var(--tx)}
+.fmenu:not([hidden]){position:fixed;z-index:60;display:flex;flex-direction:column;min-width:230px;padding:5px;background:var(--pap);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(16,24,40,.16)}
+.fmenu button{text-align:left;border:0;background:transparent;color:var(--tx);font-size:14px;font-weight:500;padding:9px 12px;border-radius:7px;white-space:nowrap;cursor:pointer}
+.fmenu button:hover,.fmenu button:focus-visible{background:var(--bone)}
 @media(max-width:600px){
+ .fila-acc{margin:6px 0 0}
  .bh .nom{font-size:22px}
  #v-tablero .lotes-card .tabla td.c-est .lista-et{display:block;width:max-content;margin-bottom:4px}
  #v-tablero .lotes-card .tabla td.c-est{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
@@ -5159,6 +5170,10 @@ function pintarTablero0(){
   if(el.tagName==="TR"&&e.target.closest("input,select,textarea,a,button")) return;
   e.stopPropagation(); accionTablero(el.dataset.acc,el.dataset.b,el.dataset.t,el.dataset.l,el); });
  $$("#v-tablero tr.fila,#v-tablero .bandeja .fb").forEach(tr=>tr.onkeydown=e=>{ if(e.key==="Enter"&&e.target===tr) tr.click(); });
+ $$("#v-tablero [data-fmenu]").forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); const m=bt.nextElementSibling, abre=m.hidden; cerrarMenusFila(); if(!abre) return;
+  MENU_FILA_T=Date.now(); m.hidden=false; bt.setAttribute("aria-expanded","true"); const r=bt.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
+  m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+"px"; m.style.top=(r.bottom+4+h>innerHeight-8?Math.max(8,r.top-h-4):r.bottom+4)+"px";
+  MENU_FILA_T=Date.now(); const p=m.querySelector("button"); if(p) p.focus({preventScroll:true}); });
  $$("#v-tablero [data-mas]").forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); const m=bt.nextElementSibling, abre=m.hidden; m.hidden=!abre; bt.setAttribute("aria-expanded",abre?"true":"false"); bt.textContent=abre?"Más ▴":"Más ▾"; });
  $$("#v-tablero .bh").forEach(el=>el.onclick=e=>{ if(e.target.closest("button")) return; const pl=!estaPlegado(el.dataset.b); plegar(el.dataset.b,pl); el.parentElement.classList.toggle("plegado",pl); });
  document.querySelectorAll("#v-tablero select.principal").forEach(sel=>sel.onchange=()=>{ const b=bDe(sel.dataset.b), t=b&&b.tandas.find(x=>x.id===sel.dataset.t); if(!t) return;
@@ -5321,13 +5336,13 @@ function bloqueTanda(b,t){
   +faltaF+'</div>'+edicion;
  if(!t.lotes.length) return h+'<div class="lotes-card"><div class="tanda-bar"><h4>Los lotes de la tanda</h4>'+der+'</div><p class="vacio">Sin lotes. «+ Lotes»: se pega la lista de la resolución, no se carga uno por uno.</p></div></div>';
  const designa=puedeDesignar(), rep=lotesPorExpediente(), conGrupos=new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1;
- return h+'<div class="lotes-card"><div class="tanda-bar"><h4>Los lotes de la tanda</h4>'+repartoHtml(t,conGrupos)+der+'</div><div class="tabla"><table class="'+(conGrupos?"con-grupos ":"")+(designa?"":"sin-esc")+'"><thead><tr><th>Adjudicatarios</th><th>Lote</th><th>Manzana</th><th>Responsable</th><th>Escribana</th><th>Estado</th></tr></thead><tbody>'
+ return h+'<div class="lotes-card"><div class="tanda-bar"><h4>Los lotes de la tanda</h4>'+repartoHtml(t,conGrupos)+der+'</div><div class="tabla"><table class="'+(conGrupos?"con-grupos ":"")+"sin-esc"+'"><thead><tr><th>Adjudicatarios</th><th>Lote</th><th>Manzana</th><th>Responsable</th><th>Escribana</th><th>Estado</th></tr></thead><tbody>'
   +filasPorPersona(b,t,ordenLotes(t.lotes),l=>{ const e=estadoLote(b,t,l);
    const nt=notarialTarde(t,l), dup=repetidoDe(l,rep), fp=fechaPropiaDistinta(t,l), mio=esMio(l), pr=paraRevisar(b,t,l);
    return '<tr class="fila'+(mio?' mio':'')+(pr?' arevisar':'')+'" data-acc="lote" data-b="'+b.id+'" data-l="'+l.id+'" tabindex="0" title="Abrir el lote · Expte. '+esc(l.expediente||"sin número")+'"><td class="nom">'+esc(nombreLote(l))+(String(l.nroEscritura||"").trim()?' <span class="nro-et" title="Número de escritura">Esc. N° '+esc(String(l.nroEscritura).trim())+'</span>':'')+(t.principal===l.id?' <span class="chip c-b principal-et">principal</span>':'')+'<div class="meta">Lote '+esc(l.lote||"?")+' · Mza '+esc(l.mza||"?")+'</div>'+(fp?'<div class="obsx tarde">'+esc(fp)+': si firma con la tanda, abrí el lote y tocá «Que firme con la tanda»</div>':"")+(dup?'<div class="obsx tarde">'+esc(dup)+'</div>':"")+'</td>'
-    +'<td class="lm c-lm">'+esc(l.lote||"?")+'</td><td class="lm c-lm">'+esc(l.mza||"?")+'</td><td class="lm c-resp">'+(designa?'<input class="mini resp" list="dlResp" data-b="'+b.id+'" data-l="'+l.id+'" value="'+esc(l.responsable||"")+'" placeholder="sin designar" aria-label="Responsable del lote '+esc(l.lote||"")+'">':(String(l.responsable||"").trim()?esc(l.responsable):'<span class="sin">sin designar</span>'))+'</td>'
-    +'<td class="lm c-esc">'+(designa?'<select class="mini esc" data-b="'+b.id+'" data-l="'+l.id+'" aria-label="Escribana que revisa el lote '+esc(l.lote||"")+'"'+((l.estado==="firmada"||l.estado==="inscripta")&&!ADMIN()?" disabled":"")+'>'+[["General","titular"],["Sustituta","sustituta"]].map(([k,n])=>'<option value="'+k+'"'+((l.escribana||"General")===k?" selected":"")+'>'+esc(nombresEscribanas()[n]||k)+'</option>').join("")+'</select>':esc(nombresEscribanas()[(l.escribana||"General")==="Sustituta"?"sustituta":"titular"]||(l.escribana||"General")))+'</td>'
-    +'<td class="c-est">'+(()=>{ const li=listaDe(e); return (li.mot?'<span class="motivo">'+esc(li.mot)+'</span>':"")+(nt?'<span class="aviso-der tarde" title="'+esc(nt)+'">Notarial vencido para la firma</span>':"")+'<span class="et lista-et '+li.cl+'">'+esc(li.chip)+'</span>'; })()+(pr?' <button type="button" class="p revisar-bt" data-acc="revisar" data-b="'+b.id+'" data-l="'+l.id+'">Revisar</button>':"")+'</td>'
+    +'<td class="lm c-lm">'+esc(l.lote||"?")+'</td><td class="lm c-lm">'+esc(l.mza||"?")+'</td><td class="lm c-resp">'+(false?'<input class="mini resp" list="dlResp" data-b="'+b.id+'" data-l="'+l.id+'" value="'+esc(l.responsable||"")+'" placeholder="sin designar" aria-label="Responsable del lote '+esc(l.lote||"")+'">':(String(l.responsable||"").trim()?esc(l.responsable):'<span class="sin">sin designar</span>'))+'</td>'
+    +'<td class="lm c-esc">'+(false?'<select class="mini esc" data-b="'+b.id+'" data-l="'+l.id+'" aria-label="Escribana que revisa el lote '+esc(l.lote||"")+'"'+((l.estado==="firmada"||l.estado==="inscripta")&&!ADMIN()?" disabled":"")+'>'+[["General","titular"],["Sustituta","sustituta"]].map(([k,n])=>'<option value="'+k+'"'+((l.escribana||"General")===k?" selected":"")+'>'+esc(nombresEscribanas()[n]||k)+'</option>').join("")+'</select>':esc(nombresEscribanas()[(l.escribana||"General")==="Sustituta"?"sustituta":"titular"]||(l.escribana||"General")))+'</td>'
+    +'<td class="c-est">'+(()=>{ const li=listaDe(e); return (li.mot?'<span class="motivo">'+esc(li.mot)+'</span>':"")+(nt?'<span class="aviso-der tarde" title="'+esc(nt)+'">Notarial vencido para la firma</span>':"")+'<span class="et lista-et '+li.cl+'">'+esc(li.chip)+'</span>'; })()+(pr?' <button type="button" class="p revisar-bt" data-acc="revisar" data-b="'+b.id+'" data-l="'+l.id+'">Revisar</button>':"")+accionesFila(b,t,l,designa)+'</td>'
     +'</tr>'; })
   +'</tbody></table></div></div></div>';
 }
@@ -5388,6 +5403,24 @@ function filasPorEscribana(b,xs,fila,gk,pl){
   return '<tr class="subgrupo'+(pl?" oculta":"")+'"'+(gk?' data-g="'+esc(gk)+'"':"")+'><td colspan="6"><button type="button" class="sub-bt" data-acc="subgrupo" data-sk="'+esc(sk)+'" aria-expanded="'+(spl?"false":"true")+'"><span class="fl" aria-hidden="true">'+(spl?"▸":"▾")+'</span>'+esc(CARGO_TXT[k])+'<span class="cu">'+ys.length+'</span></button></td></tr>'
    +ys.map(l=>marca(l,' data-sg="'+esc(sk)+'"',(pl?" oculta":"")+(spl?" oculta-s":""))).join(""); }).join("");
 }
+/* «Abrir» y «⋯» en cada expediente (Baltasar, 21/12/2026: «las opciones que pueden estar en cada uno de los expedientes,
+   con tres puntitos, y a la izquierda la palabra Abrir, que te dé ganas de apretarla»). En «⋯»: la carátula, cambiar la
+   escribana y pasársela a otra persona. Cambiar quién la lleva o con qué escribana sigue siendo de quien reparte
+   (`puedeDesignar`): a los demás no se les ofrece */
+function accionesFila(b,t,l,designa){
+ const d='data-b="'+b.id+'" data-l="'+l.id+'"', otra=cargoDe(l)==="Sustituta"?"General":"Sustituta";
+ const fija=(l.estado==="firmada"||l.estado==="inscripta")&&!ADMIN();
+ const items=['<button type="button" role="menuitem" data-acc="carat1" '+d+'>Imprimir la carátula</button>']
+  .concat(designa?['<button type="button" role="menuitem" data-acc="pasarA" '+d+'>Pasársela a otra persona…</button>']:[])
+  .concat(designa&&!fija?['<button type="button" role="menuitem" data-acc="cambiarEsc" '+d+'>Pasarla a la '+esc(CARGO_TXT[otra])+'</button>']:[]);
+ return '<span class="fila-acc"><button type="button" class="abrir-bt" data-acc="lote" '+d+'>Abrir</button>'
+  +'<button type="button" class="tres-bt" data-fmenu aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de '+esc(nombreLote(l))+'" title="Más opciones">⋯</button>'
+  +'<span class="fmenu" role="menu" hidden>'+items.join("")+'</span></span>';
+}
+function cerrarMenusFila(){ document.querySelectorAll("#v-tablero .fmenu:not([hidden])").forEach(m=>{ m.hidden=true; const bt=m.previousElementSibling; if(bt) bt.setAttribute("aria-expanded","false"); }); }
+document.addEventListener("click",e=>{ if(!e.target.closest(".fila-acc")) cerrarMenusFila(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") cerrarMenusFila(); });
+let MENU_FILA_T=0; window.addEventListener("scroll",()=>{ if(Date.now()-MENU_FILA_T>400) cerrarMenusFila(); },true);
 function filasPorPersona(b,t,lotes,fila){
  const gs=new Map();
  lotes.forEach(l=>{ const r=String(l.responsable||"").trim(), k=normN(r); if(!gs.has(k)) gs.set(k,{k,n:r||"Sin designar",xs:[],mio:!!k&&mismoNombre(r,quienNombre())}); gs.get(k).xs.push(l); });
@@ -5421,6 +5454,15 @@ function accionTablero(acc,bid,tid,lid,el){
  if(acc==="raiz"){ elegirRaiz(); return; }
  if(acc==="base") ir("base",{b:bid});
  if(acc==="lote") ir("lote",{b:bid,l:lid});
+ if(acc==="carat1"){ cerrarMenusFila(); ir("caratula",{b:bid,l:lid}); return; }
+ if(acc==="cambiarEsc"&&puedeDesignar()){ cerrarMenusFila(); const u=b&&ubicar(b,lid); if(!u) return; u.l.escribana=cargoDe(u.l)==="Sustituta"?"General":"Sustituta";
+  guardar(); pintarTablero(); avisar(nombreLote(u.l)+": ahora la revisa la "+CARGO_TXT[cargoDe(u.l)]+"."); return; }
+ if(acc==="pasarA"&&puedeDesignar()){ cerrarMenusFila(); const u=b&&ubicar(b,lid); if(!u) return; const l=u.l;
+  preguntar("<b>Pasársela a otra persona</b><br>"+esc(nombreLote(l))+" · "+esc(loteCorto(l))+(String(l.responsable||"").trim()?"<br>Hoy la lleva "+esc(l.responsable)+".":""),"Pasársela",()=>{
+   const i=$("#dlgResp"), v=i?i.value.trim():""; if(!v){ if(i){ i.focus(); i.classList.add("mal"); } return false; }
+   l.responsable=v; guardar(); pintarTablero(); avisar(nombreLote(l)+": ahora la lleva "+v+"."); },
+   '<label for="dlgResp">¿Quién la lleva ahora?</label><input class="inp" id="dlgResp" list="dlResp" autocomplete="off" placeholder="apellido">');
+  const i=$("#dlgResp"); if(i){ i.focus(); i.onkeydown=e=>{ if(e.key==="Enter") $("#dlgSi").click(); }; } return; }
  if(acc==="tanda"){ b.tandas.push({id:"t"+Date.now().toString(36),resolucion:"",fechaFirma:"",lotes:[]}); guardar(); pintarTablero(); }
  /* el botón puede ser de un dibujo viejo: se mira de nuevo si la tanda sigue vacía (10/11/2026) */
  if(acc==="borrarTanda"&&ADMIN()){ const tt=b.tandas.find(t=>t.id===tid); if(tt&&tt.lotes.length){
