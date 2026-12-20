@@ -564,11 +564,22 @@ function fechaEscritura(T){
 /* El renglón «Código de Registración» del formulario. Pedido de Baltasar (28/10/2026): va
    «DOM - BF». Sale precargado y se puede cambiar en la revisión si una rogación lleva otro. */
 const CODIGO_REG = "DOM - BF";
+/* Segundo testimonio (Baltasar, 04/12/2026). Se arma como la rogación que ya se presentó para
+   un segundo testimonio: código TES; en el punto 1, la escribana que autorizó la escritura; la
+   escribana de hoy como solicitante; las personas como TITULARES REGISTRALES (punto 3), sin
+   adquirentes; y en Documentos «SEGUNDO TESTIMONIO ESC. N» y «NOTA REQUERIMIENTO». */
+const CODIGO_SEGUNDO = "TES";
+const TIT = [
+  {nom:"undefined.Texto19",dni:"Texto20",cuil:"Texto21",fn:"Texto22",nac:"Texto23",dom:"Texto24",ec:"Texto23.Texto230",cy:"Texto24.Texto240"},
+  {nom:"Texto25",dni:"Texto27",cuil:"Texto28",fn:"Texto29",nac:"undefined.Texto30",dom:"undefined.Texto31",ec:"undefined.Texto33333",cy:"undefined.Texto311111"}
+];
+const esSegundo = () => DATA && DATA.testimonio === "segundo";
 function parse(T, R=""){
   T = limpiarTexto(T); R = limpiarTexto(R);
   const d = { notas: [], escribana:"", escritura_numero:"", seccion:"", fecha:"", negocio:"",
               titular_registral:{razon_social:"",cuit:"",domicilio:""}, adquirentes:[], inmuebles:[],
-              certificado_notarial:"", codigo_registracion:CODIGO_REG };
+              certificado_notarial:"", codigo_registracion:CODIGO_REG,
+              testimonio:"primero", autorizante:"" };
   const nota = s => d.notas.push(s);
 
   let m = T.match(/ante\s+m[íi]\s*,?\s+Escribana?\s+(General|Sustituta)/i);
@@ -1050,15 +1061,25 @@ function fld(p,label,val,req=true){
 }
 function render(quieto){
   const d = DATA;
-  let h = d.notas.length
-    ? `<div class="flag"><b>Revisar:</b><ul>${d.notas.map(n=>`<li>${n}</li>`).join("")}</ul></div>`
+  /* en el segundo testimonio no hay titular persona jurídica y las personas van en el punto 3 */
+  const notas = d.testimonio === "segundo"
+    ? d.notas.filter(n=>!/titular registral/i.test(n)).map(n=>n.replace("en el punto 4","en el punto 3"))
+    : d.notas;
+  let h = notas.length
+    ? `<div class="flag"><b>Revisar:</b><ul>${notas.map(n=>`<li>${n}</li>`).join("")}</ul></div>`
     : `<div class="good">Salió todo de la escritura, sin huecos. Controlá igual antes de generar.</div>`;
 
+  const seg = d.testimonio === "segundo";
   h += `<fieldset><legend>1 · Negocio jurídico</legend><div class="in">
+    <div class="row"><div class="f"><label>Testimonio</label><select data-p="testimonio" id="selTestimonio">
+      <option value="primero"${seg?"":" selected"}>Primer testimonio</option>
+      <option value="segundo"${seg?" selected":""}>Segundo testimonio</option>
+    </select></div>
+    ${seg?fld("autorizante","Escribana que autorizó la escritura",d.autorizante):""}</div>
     ${fld("negocio","Negocio o causa jurídica",d.negocio)}
     ${fld("codigo_registracion","Código de registración",d.codigo_registracion)}
     <div class="row">${fld("escritura_numero","Escritura N°",d.escritura_numero)}${fld("seccion","Sección",d.seccion)}${fld("fecha","Fecha",d.fecha)}
-    <div class="f"><label>Escribana</label><select data-p="escribana">
+    <div class="f"><label>${seg?"Escribana que firma hoy":"Escribana"}</label><select data-p="escribana">
       <option value="">— elegir —</option>
       <option value="titular"${d.escribana==="titular"?" selected":""}>Escribana General de Gobierno</option>
       <option value="sustituta"${d.escribana==="sustituta"?" selected":""}>Escribana Sustituta</option>
@@ -1070,13 +1091,15 @@ function render(quieto){
     </div></div></fieldset>`;
 
   const t = d.titular_registral||{};
-  h += `<fieldset><legend>3 · Titular registral</legend><div class="in">
+  if(!seg) h += `<fieldset><legend>3 · Titular registral</legend><div class="in">
     ${fld("titular_registral.razon_social","Razón social",t.razon_social)}
     <div class="row">${fld("titular_registral.cuit","CUIT",t.cuit)}${fld("titular_registral.domicilio","Domicilio / sede social",t.domicilio)}</div>
     </div></fieldset>`;
 
   if(!d.adquirentes.length) d.adquirentes.push(adqVacio());
-  h += `<fieldset><legend>4 · Adquirentes</legend><div class="in">`;
+  h += seg
+    ? `<fieldset><legend>3 · Titulares registrales</legend><div class="in"><p class="hint" style="margin:0 0 10px">En el segundo testimonio van como titulares registrales; el punto 4, Adquirentes, queda vacío.</p>`
+    : `<fieldset><legend>4 · Adquirentes</legend><div class="in">`;
   const nAdq = d.adquirentes.length;
   d.adquirentes.forEach((a,i)=>{
     h += `<div class="sub2">
@@ -1084,13 +1107,13 @@ function render(quieto){
       <div class="row">${fld(`adquirentes.${i}.dni`,"DNI",a.dni)}${fld(`adquirentes.${i}.cuil`,"CUIL / CUIT",a.cuil)}${fld(`adquirentes.${i}.fecha_nac`,"Fecha nac.",a.fecha_nac)}</div>
       <div class="row">${fld(`adquirentes.${i}.nacionalidad`,"Nacionalidad",a.nacionalidad)}${fld(`adquirentes.${i}.estado_civil`,"Estado de familia",a.estado_civil)}${fld(`adquirentes.${i}.conyuge`,"Cónyuge",a.conyuge,false)}</div>
       ${fld(`adquirentes.${i}.domicilio`,"Domicilio",a.domicilio)}
-      ${nAdq>1?`<div style="text-align:right;margin-top:8px"><button type="button" class="link" data-quitar-adq="${i}" aria-label="Quitar el adquirente ${i+1}">Quitar</button></div>`:""}
+      ${nAdq>1?`<div style="text-align:right;margin-top:8px"><button type="button" class="link" data-quitar-adq="${i}" aria-label="Quitar ${seg?"el titular":"el adquirente"} ${i+1}">Quitar</button></div>`:""}
     </div>`;
   });
   /* el que la lectura no encontró se agrega a mano; en la rogación entran dos. El botón está
      siempre: con dos, apagado y diciendo por qué, para que nadie crea que la opción no existe
      (con dos mal leídos —los que firman por la comuna— hay que quitar uno para agregar) */
-  h += `<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="ghost mini" id="masAdq"${nAdq<2?"":" disabled"}>+ Otro adquirente</button>`
+  h += `<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="ghost mini" id="masAdq"${nAdq<2?"":" disabled"}>${seg?"+ Otro titular":"+ Otro adquirente"}</button>`
     + (nAdq<2?"":`<span class="hint" style="margin:0">En la rogación entran dos. Para cambiar uno, quitalo y agregá el otro; si la escritura tiene más, van al anexo, a mano.</span>`)
     + `</div>`;
   h += `</div></fieldset>`;
@@ -1142,6 +1165,13 @@ function render(quieto){
     el.value = escNombre(rol);
     el.classList.toggle("miss", !!rol && !el.value);
     pintarEscCorto();
+  });
+  /* Primero o segundo: el código sigue al testimonio mientras nadie lo haya cambiado a mano. */
+  const elTes = $("#selTestimonio");
+  if(elTes) elTes.addEventListener("change", ()=>{
+    if(esSegundo() && DATA.codigo_registracion === CODIGO_REG) DATA.codigo_registracion = CODIGO_SEGUNDO;
+    if(!esSegundo() && DATA.codigo_registracion === CODIGO_SEGUNDO) DATA.codigo_registracion = CODIGO_REG;
+    render(true);
   });
   d.inmuebles.forEach((_,i)=>drawNom(i));
   const mas = $("#masAdq");
@@ -1221,12 +1251,14 @@ async function armarPdf(){
   const d = DATA, rolEsc = escRol() || "titular";
   const esc = { nombre: escNombre(rolEsc), corto: escCorto(rolEsc) };
   if(!esc.nombre) fallos.push("el nombre de la escribana (cargalo en el punto 1)");
+  const seg = esSegundo();
+  if(seg && !String(d.autorizante||"").trim()) fallos.push("la escribana que autorizó la escritura (punto 1)");
 
   T("undefined.Texto1", d.negocio);
   T("undefined.Texto11", d.codigo_registracion);
   T("undefined.Texto2", d.seccion ? `${d.escritura_numero} "${d.seccion}"` : d.escritura_numero);
   T("undefined.Texto3", d.fecha);
-  T("undefined.Texto4", esc.nombre);
+  T("undefined.Texto4", seg ? d.autorizante : esc.nombre);
   /* El formulario pide un código postal y acá va 9000 fijo —Córdoba capital— para
      cualquier inmueble, sin que la revisión pueda verlo. Mientras siga fijo, al menos se
      avisa cuando el domicilio no parece de la capital, que es cuando está mal. */
@@ -1237,11 +1269,12 @@ async function armarPdf(){
   T("undefined.Texto9", esc.nombre);
   T("undefined.Texto14","Escribanía Gral. de Gobierno");
   T("undefined.Texto15", esc.corto);
+  if(seg){ T("undefined.Texto12", esc.nombre); T("undefined.Texto13", "9000"); }
 
   const t = d.titular_registral||{};
-  T("Texto32",t.razon_social); T("Texto33",t.cuit); T("Texto103",t.domicilio);
+  if(!seg){ T("Texto32",t.razon_social); T("Texto33",t.cuit); T("Texto103",t.domicilio); }
 
-  (d.adquirentes||[]).forEach((a,i)=>{ const f=ADQ[i]; if(!f) return;
+  (d.adquirentes||[]).forEach((a,i)=>{ const f=(seg?TIT:ADQ)[i]; if(!f) return;
     T(f.nom,a.nombre); T(f.dni,a.dni); T(f.cuil,a.cuil); T(f.fn,a.fecha_nac);
     T(f.nac,a.nacionalidad); T(f.dom,a.domicilio); T(f.ec,a.estado_civil); T(f.cy,a.conyuge); });
 
@@ -1252,11 +1285,17 @@ async function armarPdf(){
 
   /* El renglón de Documentos lleva lo que se sepa. Antes, si faltaba la fecha se salteaba
      entero aunque el número estuviera, y la sección 8 salía en blanco sin ningún aviso. */
-  T("Texto89", "Primer Testimonio de Escritura"
-    + (d.escritura_numero ? ` N°${d.escritura_numero}` : "")
-    + (d.fecha ? ` de Fecha ${d.fecha}` : ""));
-  if(d.certificado_notarial)
-    T("Texto91", "Certificado Notarial N°" + String(d.certificado_notarial).replace(/\s*y\s*/g," y N°"));
+  const notarial = d.certificado_notarial
+    ? "Certificado Notarial N°" + String(d.certificado_notarial).replace(/\s*y\s*/g," y N°") : "";
+  if(seg){
+    T("Texto89", "SEGUNDO TESTIMONIO ESC." + (d.escritura_numero ? ` ${d.escritura_numero}` : "") + (d.seccion ? ` ${d.seccion}` : ""));
+    T("Texto91", ["NOTA REQUERIMIENTO", notarial].filter(Boolean).join(" - "));
+  } else {
+    T("Texto89", "Primer Testimonio de Escritura"
+      + (d.escritura_numero ? ` N°${d.escritura_numero}` : "")
+      + (d.fecha ? ` de Fecha ${d.fecha}` : ""));
+    if(notarial) T("Texto91", notarial);
+  }
 
   NO_ANEXO.forEach(C);
   return pdf.save();
@@ -1264,7 +1303,7 @@ async function armarPdf(){
 
 function nombreArchivo(){
   const ape = (DATA.adquirentes?.[0]?.nombre||"").split(",")[0].replace(/\W/g,"") || "S_N";
-  return `ROGACION_${ape}_Esc${DATA.escritura_numero||"SN"}.pdf`;
+  return `ROGACION_${ape}_Esc${DATA.escritura_numero||"SN"}${esSegundo()?"_2do_testimonio":""}.pdf`;
 }
 async function descargar(){
   const bytes = await armarPdf();
@@ -1407,6 +1446,6 @@ $("#tplReset").onclick = async () => {
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 03/11/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 04/12/2026</p>
 </body>
 </html>

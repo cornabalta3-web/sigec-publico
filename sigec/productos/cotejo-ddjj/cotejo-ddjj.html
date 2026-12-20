@@ -722,7 +722,7 @@ details.q-der .q-t{left:auto;right:0}
  </section>
  </div>
 
- <p class="pie"><span class="sigec-version">Versión del 02/12/2026</span></p>
+ <p class="pie"><span class="sigec-version">Versión del 16/12/2026</span></p>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgTit"><div class="dlg" id="dlgCont"></div></dialog>
@@ -3447,7 +3447,9 @@ function pintarArchivosR(){ const el=$("#secArchR"); if(!el) return; if(DEMO||!h
  const fila=(luz,tit,det,acc)=>`<div class="ar-f"><span class="ar-luz ${luz}" aria-hidden="true"></span><div><b>${tit}</b><small>${det}</small></div><span class="ar-acc">${acc||""}</span></div>`;
  const estado=(A,base)=>{ const h=AR_H[A.k], t0=A.f?(M()[A.meta]||{}).t:(FORMS()||{}).leido;
   // el archivo elegido es de cada computadora; lo leído se comparte
-  if(!h&&t0) return ["gris",`${base} · leído ${haceMin(t0)} en otra computadora · en esta, elegí el archivo para que se actualice sola`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
+  // leído hace menos de un día en otra computadora: está al día, en verde (Baltasar, 16/12/2026: «¿por qué no aparece verde?»)
+  if(!h&&t0&&Date.now()-new Date(t0).getTime()<864e5) return ["verde",`${base} · se actualiza solo desde otra computadora · último: ${haceMin(t0)}`,ed?`<button class="btn lnk sm" type="button" data-arelegir="${A.k}">Elegirlo también en esta</button>`:""];
+  if(!h&&t0) return ["nar",`${base} · leído ${haceMin(t0)} en otra computadora: elegí el archivo en esta para que se actualice solo`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
   if(!h) return ["gris",`${base?base+" · ":""}falta elegir el archivo del R:`,ed?`<button class="btn sm pri" type="button" data-arelegir="${A.k}">Elegir el archivo</button>`:""];
   const cambiar=ed?`<button class="btn lnk sm" type="button" data-arelegir="${A.k}">Cambiar el archivo</button>`:"";
   if(AUTO.revisar[A.k]&&A.k==="indice"&&AUTO.viejo) return ["nar",`${base} · el archivo del R: está más viejo que lo cargado: no se usó`,ed?`<button class="btn sm" type="button" data-arelegir="${A.k}">Cambiar el archivo</button>`:""];
