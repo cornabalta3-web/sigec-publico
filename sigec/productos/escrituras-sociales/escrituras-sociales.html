@@ -790,6 +790,129 @@ tr.cols.oculta{display:none}
  #v-tablero .tabla tr.cols{display:none}
  .grupo-bt{flex-wrap:wrap}.grupo-bt .rs{flex:1 0 100%;margin-left:24px;flex-wrap:wrap;gap:2px 10px;justify-content:flex-start}
 }
+
+/* ═══ El tablero, más liviano (21/12/2026: «está re cargado», y «no quiero cambiar tanto de como veníamos»): la misma
+   forma, con menos a la vista. Lo de una vez, en «Más ▾»; el aviso de los notariales, una vez por tanda; quién lo lleva y
+   quién revisa, como texto para el auxiliar; sin el fondo ni la barra de color en los lotes propios ═══ */
+.mas-caja:not([hidden]){flex:1 0 100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:6px;margin-top:2px;background:var(--pap);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 16px rgba(23,32,51,.08)}
+.tanda .th .tanda-aviso{flex:1 0 100%;font-size:13.5px;font-weight:600;color:var(--bad)}
+tr.fila.mio{background:transparent}
+tr.fila.mio td:first-child{box-shadow:none}
+#v-tablero .tabla tr.fila.mio td:first-child{padding-left:8px}
+tbody tr.fila.mio:hover{background:var(--bone)}
+#v-tablero .tabla td .sin{color:var(--muted);font-style:italic}
+#v-tablero .tabla table.con-grupos tr.fila td.c-resp,#v-tablero .tabla table.con-grupos tr.cols td:nth-child(4){display:none}
+@media(max-width:600px){
+ #v-tablero .tabla tr.fila td.c-esc:not(:has(select))::before{content:"Revisa ";color:var(--muted)}
+ #v-tablero .tabla tr.fila td.c-resp:not(:has(input))::before{content:"Lo lleva ";color:var(--muted)}
+}
+
+/* las subcarpetas por escribana, el aviso a la derecha y la fila sin expediente (21/12/2026) */
+tr.subgrupo td{padding:0;border-top:1px solid var(--line)}
+tr.subgrupo.oculta{display:none}
+.sub-bt{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:0;background:transparent;padding:9px 14px 9px 38px;font-size:13.5px;font-weight:700;color:var(--tx)}
+.sub-bt:hover{background:var(--bone);border-color:transparent}
+.sub-bt .fl{flex:0 0 14px;color:var(--muted);font-size:12px}
+.sub-bt .cu{font-size:12.5px;color:var(--muted);font-weight:500}
+.sub-bt .rs{margin-left:auto;display:flex;align-items:baseline;gap:10px;font-weight:500}
+.sub-bt .rs .fr{font-size:12.5px;font-weight:600;color:var(--muted)}
+.sub-bt .rs .fr b{font-size:14px;font-weight:800;color:var(--tx)}
+.sub-bt .rs .fr-de{font-size:12px;color:var(--muted)}
+tr.fila.oculta-s{display:none}
+#v-tablero .tabla tr.fila.oculta-s{display:none}
+#v-tablero .tabla tr.fila[data-sg] td.nom{padding-left:38px}
+#v-tablero .tabla td.nom{font-size:15px}
+#v-tablero .tabla td.c-est .aviso-der{display:inline-block;margin-left:10px;font-size:12.5px;color:var(--muted)}
+#v-tablero .tabla td.c-est .aviso-der.tarde{color:var(--bad);font-weight:600}
+#v-tablero .tabla table.sin-esc tr.fila td.c-esc,#v-tablero .tabla table.sin-esc tr.cols td:nth-child(5),#v-tablero .tabla table.sin-esc thead th:nth-child(5){display:none}
+@media(max-width:600px){
+ #v-tablero .tabla tr.subgrupo,#v-tablero .tabla tr.subgrupo td{display:block;width:100%}
+ #v-tablero .tabla tr.subgrupo.oculta{display:none}
+ .sub-bt{padding-left:20px;flex-wrap:wrap}.sub-bt .rs{flex:1 0 100%;margin-left:24px}
+ #v-tablero .tabla tr.fila[data-sg] td.nom{padding-left:20px}
+ #v-tablero .tabla td.c-est .aviso-der{display:block;margin:4px 0 0}
+}
+
+/* ═══ En consonancia con el mockup «Un barrio, entero» (21/12/2026): la tanda como línea de fichas, los lotes en una
+   tarjeta con una lista (el nombre y, debajo, el lote), los estados como fichas, y el terracota sólo en el ícono y el
+   botón principal ═══ */
+.barrio{border:1px solid var(--line);border-left:1px solid var(--line);border-radius:14px}
+.bh .nom{color:var(--tx);font-size:19px;font-weight:800}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bone);color:var(--tx);white-space:nowrap}
+.chip i{font-style:normal;font-weight:500;opacity:.8}
+.chip.c-r{background:#FEF3F2;color:#B42318;border-color:#FECDCA}
+.chip.c-b{background:#EFF6FF;color:#1849A9;border-color:#B2CCFF}
+html[data-theme="dark"] .chip.c-r{background:#3A1816;color:#FDA29B;border-color:#7A271A}
+html[data-theme="dark"] .chip.c-b{background:#12223F;color:#9DBDFF;border-color:#2A4A86}
+.tanda .th{background:transparent;border:0;border-radius:0;padding:0;margin:14px 0 10px;display:block}
+.stl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.stl .datos-t{margin-left:auto;font-size:13px;font-weight:600}
+.tanda .th .tanda-pr{font-size:12.5px}
+.tanda .th .tanda-pr select.principal{font-size:12.5px;padding:0 2px;max-width:260px}
+.tanda .th .falta-firma{margin-top:8px}
+.lotes-card{background:var(--pap);border:1px solid var(--line);border-radius:12px;padding:10px 14px 6px}
+.lotes-card .tanda-bar{margin:0 0 6px}
+.lotes-card .tanda-bar h4{margin:0;font-size:14.5px;font-weight:800}
+.lotes-card .tabla thead,.lotes-card .tabla tr.cols{display:none}
+#v-tablero .lotes-card .tabla td.c-lm{display:none}
+#v-tablero .lotes-card .tabla td.nom{font-size:14.5px;font-weight:700;padding-top:9px;padding-bottom:9px}
+#v-tablero .lotes-card .tabla td.nom .meta{font-size:12.5px;font-weight:500;color:var(--muted);margin-top:1px}
+#v-tablero .lotes-card .tabla td.nom .principal-et{vertical-align:1px}
+#v-tablero .lotes-card .tabla td.c-est{text-align:right;white-space:nowrap}
+#v-tablero .lotes-card .tabla td.c-est .aviso-der{margin:0 0 0 12px}
+#v-tablero .lotes-card .tabla .et{font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:2px 9px;border:1px solid var(--line);box-shadow:none}
+#v-tablero .lotes-card .tabla .et.ok{background:#ECFDF3;color:#067647;border-color:#ABEFC6}
+#v-tablero .lotes-card .tabla .et.wa{background:#FFF4E5;color:#93370D;border-color:#FEC84B}
+#v-tablero .lotes-card .tabla .et.ba{background:#FEF3F2;color:#B42318;border-color:#FECDCA}
+#v-tablero .lotes-card .tabla .et.ce{background:#EFF6FF;color:#1849A9;border-color:#B2CCFF}
+#v-tablero .lotes-card .tabla .et.no{background:var(--bone);color:var(--tx)}
+html[data-theme="dark"] #v-tablero .lotes-card .tabla .et.ok{background:#0E2A1D;color:#75E0A7;border-color:#1F5E3F}
+html[data-theme="dark"] #v-tablero .lotes-card .tabla .et.wa{background:#36260F;color:#FEC84B;border-color:#7A4A0F}
+html[data-theme="dark"] #v-tablero .lotes-card .tabla .et.ba{background:#3A1816;color:#FDA29B;border-color:#7A271A}
+html[data-theme="dark"] #v-tablero .lotes-card .tabla .et.ce{background:#12223F;color:#9DBDFF;border-color:#2A4A86}
+tr.grupo td{background:transparent}
+.grupo-bt{padding:10px 4px}
+.grupo-bt b{font-size:14.5px;font-weight:800}
+.sub-bt{padding-left:26px}
+#v-tablero .tabla tr.fila[data-sg] td.nom{padding-left:44px}
+#v-tablero .tabla tr.fila[data-g]:not([data-sg]) td.nom{padding-left:26px}
+/* ═══ Jerarquía (21/12/2026, «no estás resaltando lo más importante»): el barrio arriba, en grande y con su franja; después
+   el nombre de cada minuta; quién la lleva y con qué escribana, chicos y en gris, como rótulos de carpeta ═══ */
+.bh{padding:18px 20px;background:#EEF1F6}
+html[data-theme="dark"] .bh{background:#1C2335}
+.bh:hover{background:#E6EAF1}
+html[data-theme="dark"] .bh:hover{background:#212A3E}
+.barrio:not(.plegado) .bh{border-bottom:1px solid var(--line)}
+.bh .nom{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.bh .cuenta{font-size:13.5px}
+.bh .avance .fr{font-size:15px;font-weight:600;color:var(--muted)}
+.bh .avance .fr b{font-size:24px}
+.grupo-bt{padding:14px 4px 6px}
+.grupo-bt b{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.01em}
+.grupo-bt .cu{font-size:12px}
+.grupo-bt .fl{font-size:11px}
+tr.grupo td{border-top:1px solid var(--line)}
+.sub-bt{padding:8px 14px 4px 26px;font-size:12px;font-weight:600;color:var(--muted)}
+.sub-bt .fl{font-size:10px}
+.sub-bt .cu{font-size:11.5px;font-weight:500;background:var(--bone);border-radius:999px;padding:0 7px}
+tr.subgrupo td{border-top:0}
+#v-tablero .lotes-card .tabla td.nom{font-size:15.5px;font-weight:700;color:var(--tx)}
+#v-tablero .lotes-card .tabla td.c-est .motivo{font-size:12.5px;color:var(--muted);margin-right:12px}
+#v-tablero .lotes-card .tabla td.c-est .aviso-der{margin:0 12px 0 0}
+#v-tablero .lotes-card .tabla .et.lista-et{display:inline-block;min-width:76px;text-align:center;font-size:13px}
+#v-tablero .lotes-card .tabla .et.nl{background:transparent;color:var(--muted);border-color:var(--campo,#D0D5DD)}
+@media(max-width:600px){
+ .bh .nom{font-size:22px}
+ #v-tablero .lotes-card .tabla td.c-est .lista-et{display:block;width:max-content;margin-bottom:4px}
+ #v-tablero .lotes-card .tabla td.c-est{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+ #v-tablero .lotes-card .tabla td.c-est .et.lista-et{order:-1}
+ #v-tablero .lotes-card .tabla td.c-est .motivo,#v-tablero .lotes-card .tabla td.c-est .aviso-der{margin:0}
+}
+@media(max-width:600px){
+ #v-tablero .lotes-card .tabla td.c-est{text-align:left;white-space:normal}
+ #v-tablero .tabla tr.fila[data-sg] td.nom,#v-tablero .tabla tr.fila[data-g]:not([data-sg]) td.nom{padding-left:14px}
+ .stl .datos-t{margin-left:0}
+}
 </style>
 </head>
 <body>
@@ -5004,7 +5127,8 @@ function pintarTablero0(){
  firmas.sort((a,b)=>a.d-b.d);
  pintarRol();
  let h=encabezadoTablero();
- if(firmas.length){
+ /* con una sola tanda por firmar, la tarjeta del barrio ya dice la fecha y el avance: no se repite (21/12/2026) */
+ if(firmas.length>1){
   h+='<h3 class="st">Próximas firmas</h3><div class="firmas">'+firmas.map(({b,t,d})=>{
    const pend=t.lotes.filter(l=>l.estado!=="firmada"&&l.estado!=="inscripta");
    const rev=pend.filter(l=>revisionVale(b,t,l)).length;
@@ -5035,6 +5159,7 @@ function pintarTablero0(){
   if(el.tagName==="TR"&&e.target.closest("input,select,textarea,a,button")) return;
   e.stopPropagation(); accionTablero(el.dataset.acc,el.dataset.b,el.dataset.t,el.dataset.l,el); });
  $$("#v-tablero tr.fila,#v-tablero .bandeja .fb").forEach(tr=>tr.onkeydown=e=>{ if(e.key==="Enter"&&e.target===tr) tr.click(); });
+ $$("#v-tablero [data-mas]").forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); const m=bt.nextElementSibling, abre=m.hidden; m.hidden=!abre; bt.setAttribute("aria-expanded",abre?"true":"false"); bt.textContent=abre?"Más ▴":"Más ▾"; });
  $$("#v-tablero .bh").forEach(el=>el.onclick=e=>{ if(e.target.closest("button")) return; const pl=!estaPlegado(el.dataset.b); plegar(el.dataset.b,pl); el.parentElement.classList.toggle("plegado",pl); });
  document.querySelectorAll("#v-tablero select.principal").forEach(sel=>sel.onchange=()=>{ const b=bDe(sel.dataset.b), t=b&&b.tandas.find(x=>x.id===sel.dataset.t); if(!t) return;
   t.principal=sel.value||""; guardar(true); pintarTablero();
@@ -5075,6 +5200,27 @@ function avanceHtml(a,cl){
  if(!a.n) return '<span class="'+cl+'"><span class="fr-de">'+esc(a.resto)+'</span></span>';
  return '<span class="'+cl+'"><span class="fr"><b>'+a.ok+'</b> de '+a.n+' revisada'+(a.n===1?"":"s")+'</span>'+(a.resto?'<span class="fr-de">'+esc(a.resto)+'</span>':"")+'</span>';
 }
+/* El barrio dice una sola cosa: cuántas minutas están listas (Baltasar, 21/12/2026: «no sé si me sirve eso de 0 de 4
+   revisadas, 1 en control, 4 en confección»). Lista es revisada con la escribana y sin cambios después */
+function listasHtml(a){
+ if(!a.todas) return "";
+ if(!a.n) return '<span class="avance"><span class="fr">Todas firmadas</span></span>';
+ return '<span class="avance"><span class="fr"><b>'+a.ok+'</b> de '+a.n+(a.n===1?" lista":" listas")+'</span></span>';
+}
+/* «Lista» o «No lista», y al lado por qué (Baltasar, 21/12/2026: «no se termina de entender si está lista o no está lista
+   la minuta»). Sale de estadoLote, que sigue igual para los demás lugares */
+function listaDe(e){
+ const t=e.txt||"";
+ if(e.et==="ok") return /^Revisada/.test(t)?{cl:"ok",chip:"Lista",mot:""}:{cl:"ok",chip:t,mot:""};
+ if(t==="Reimprimir") return {cl:"wa",chip:"Reimprimir",mot:e.det||""};
+ if(t==="Pendiente") return {cl:"ba",chip:"Pendiente",mot:e.det||""};
+ if(t==="Sin revisión válida") return {cl:"ba",chip:"No lista",mot:"la revisión no vale: "+(e.det||"")};
+ if(/^Revisada/.test(t)) return {cl:"nl",chip:"No lista",mot:(e.det||"cambió después de la revisión")+": revisarla de nuevo"};
+ if(/^Para revisar con /.test(t)) return {cl:"nl",chip:"No lista",mot:"falta revisarla con "+t.slice(17)};
+ if(t==="Completa · para revisar") return {cl:"nl",chip:"No lista",mot:"completa, falta revisarla"};
+ if(t==="Datos cargados · sin base") return {cl:"nl",chip:"No lista",mot:"falta la minuta base"};
+ return {cl:"nl",chip:"No lista",mot:(t.charAt(0).toLowerCase()+t.slice(1)).replace(/\.$/,"")+(e.det?" · "+e.det:"")};
+}
 function bloqueBarrio(b){
  const n=b.tandas.reduce((s,t)=>s+t.lotes.length,0);
  const faltanBarrio=camposQuePide(b.base,"barrio").filter(c=>!String(b.datos[c]||"").trim());
@@ -5084,15 +5230,20 @@ function bloqueBarrio(b){
     +(pend?' · <span class="rojo">'+pend+' tramo'+(pend>1?"s":"")+' por reemplazar</span>':"")
     +(faltanBarrio.length?' · <span class="rojo">faltan '+faltanBarrio.length+' datos del barrio</span>':"")
   : '<span class="rojo">Sin base</span> · los lotes se pueden cargar igual: la minuta se arma el día que exista';
- if(ultimoCambio(b)) dato+=' · último cambio: '+ultimoCambio(b);
+ const datoRojo=!b.base.runs.length||pend>0||faltanBarrio.length>0;
  return '<div class="barrio'+(estaPlegado(b.id)?" plegado":"")+'"><div class="bh" data-b="'+b.id+'"><span class="fl">▾</span><span class="nom">'+esc(b.nombre)+'</span>'
   +'<span class="cuenta">'+n+' lote'+(n===1?"":"s")+(b.tandas.length>1?' · '+b.tandas.length+' tandas':'')+'</span>'
-  +avanceHtml(avanceDe(b,b.tandas.flatMap(t=>t.lotes)),"avance")
-  +'<span class="der"><button type="button" class="ch" data-acc="base" data-b="'+b.id+'">'+(b.base.runs.length?"Cambiar la minuta base":"Armar la minuta base")+'</button>'
-  +'<button type="button" class="ch" data-acc="tanda" data-b="'+b.id+'">+ Tanda</button>'
-  +(n&&b.base.runs.length?'<button type="button" class="ch" data-acc="bajarTodas" data-b="'+b.id+'" title="Un .zip con el Word de cada escritura del barrio, como «Descargar el Word». No las marca impresas">Bajar todas</button>':'')
-  +(barrioBorrable(b)?'<button type="button" class="ch borrar" data-acc="borrar" data-b="'+b.id+'">Borrar</button>':'')+'</span></div>'
-  +'<div class="bc"><p class="dato">'+dato+'</p>'
+  +listasHtml(avanceDe(b,b.tandas.flatMap(t=>t.lotes)))
+  /* Menos a la vista (21/12/2026, «está re cargado»): lo que se usa una vez por barrio va en «Más ▾». Sin base o sin
+     tandas, su botón queda a la vista, porque es lo que sigue */
+  +'<span class="der">'+(b.base.runs.length?"":'<button type="button" class="ch" data-acc="base" data-b="'+b.id+'">Armar la minuta base</button>')
+  +(b.tandas.length?"":'<button type="button" class="ch" data-acc="tanda" data-b="'+b.id+'">+ Tanda</button>')
+  +(b.base.runs.length||b.tandas.length||barrioBorrable(b)?'<button type="button" class="ch" data-mas aria-expanded="false">Más ▾</button><span class="mas-caja" hidden>'
+   +(b.base.runs.length?'<button type="button" class="ch" data-acc="base" data-b="'+b.id+'">Cambiar la minuta base</button>':"")
+   +(b.tandas.length?'<button type="button" class="ch" data-acc="tanda" data-b="'+b.id+'">+ Tanda</button>':"")
+   +(n&&b.base.runs.length?'<button type="button" class="ch" data-acc="bajarTodas" data-b="'+b.id+'" title="Un .zip con el Word de cada escritura del barrio, como «Descargar el Word». No las marca impresas">Bajar todas</button>':'')
+   +(barrioBorrable(b)?'<button type="button" class="ch borrar" data-acc="borrar" data-b="'+b.id+'">Borrar el barrio</button>':'')+'</span>':"")+'</span></div>'
+  +'<div class="bc">'+(datoRojo?'<p class="dato">'+dato+'</p>':"")
   +(b.tandas.length?b.tandas.map(t=>bloqueTanda(b,t)).join(""):'<p class="vacio">Todavía no hay ninguna tanda. Una tanda es una resolución o una ampliación con sus lotes: «+ Tanda».</p>')
   +'</div></div>';
 }
@@ -5116,10 +5267,14 @@ function repetidoDe(l,m){
  const xs=(m.get(claveExp(l.expediente))||[]).filter(z=>z.l!==l); if(!xs.length) return "";
  return "expediente repetido: también en "+xs.map(z=>z.b.nombre+" · "+loteCorto(z.l)+(z.l.responsable?" (lo cargó "+z.l.responsable+")":"")).join("; ")+". Hay que borrar uno.";
 }
+/* quién reparte los lotes: la escribana o el administrador (CLAUDE.md: «Solo la escribana designa lotes»). A los demás, en
+   el tablero, quién lo lleva y quién revisa les sale como texto; se sigue cambiando desde el lote y desde la carátula */
+const puedeDesignar=()=>puedeRevisar()||ADMIN();
 function repartoHtml(t,conGrupos){
  const por={}, mitad={General:0,Sustituta:0}; let sin=0;
  t.lotes.forEach(l=>{ const r=String(l.responsable||"").trim(); if(r){ const k=normN(r); (por[k]=por[k]||{n:r,c:0}).c++; } else sin++; mitad[l.escribana==="Sustituta"?"Sustituta":"General"]++; });
  const n=nombresEscribanas(), gente=Object.values(por).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n,"es"));
+ if(conGrupos&&!puedeDesignar()&&!sin) return "";
  return '<p class="reparto">'+(conGrupos?(sin?'<span class="rojo">sin designar '+sin+'</span><span class="sep">|</span>':""):'<b>Reparto:</b> '+(gente.length?gente.map(x=>esc(x.n)+' '+x.c).join(" · "):"nadie todavía")+(sin?' · <span class="rojo">sin designar '+sin+'</span>':"")+'<span class="sep">|</span>')
   +'<b>Revisan:</b> '+esc(n.titular||"General")+' '+mitad.General+' · '+esc(n.sustituta||"Sustituta")+' '+mitad.Sustituta+'</p>';
 }
@@ -5139,8 +5294,9 @@ function bloqueTanda(b,t){
  const nRev=vivos.filter(l=>{ try{ return revisionVale(b,t,l); }catch(e){ return false; } }).length;
  const meta=[t.resolucionFecha?"del "+esc(t.resolucionFecha):"", partes(ff)?"firma el "+esc(ff)+" · "+esc(diasTxt(ff)):"",
   b.tandas.length>1&&t.lotes.length?(vivos.length?nRev+" de "+vivos.length+" revisadas":"todas firmadas"):""].filter(Boolean).join(" · ");
+ const nTarde=t.lotes.filter(l=>notarialTarde(t,l)).length;
  const pl=t.lotes.find(x=>x.id===t.principal), nro=pl&&String(pl.nroEscritura||"").trim();
- const principalSel=t.lotes.length>1?'<span class="tanda-pr" title="Las copias de la tanda van agregadas a ésta: las demás dicen «corren agregadas a la Escritura número …» con su número">★ Principal <select class="mini principal" data-b="'+b.id+'" data-t="'+t.id+'" aria-label="Escritura principal de la tanda"><option value="">— ninguna —</option>'+ordenLotes(t.lotes).map(l=>'<option value="'+l.id+'"'+(t.principal===l.id?" selected":"")+'>'+esc(loteCorto(l)+" · "+nombreLote(l))+'</option>').join("")+'</select>'+(nro?' · Esc. N° '+esc(nro):"")+'</span>':"";
+ const principalSel=t.lotes.length>1?'<span class="chip tanda-pr" title="Las copias de la tanda van agregadas a ésta: las demás dicen «corren agregadas a la Escritura número …» con su número"><i>Principal</i> <select class="mini principal" data-b="'+b.id+'" data-t="'+t.id+'" aria-label="Escritura principal de la tanda"><option value="">— ninguna —</option>'+ordenLotes(t.lotes).map(l=>'<option value="'+l.id+'"'+(t.principal===l.id?" selected":"")+'>'+esc(loteCorto(l)+" · "+nombreLote(l))+'</option>').join("")+'</select>'+(nro?' · Esc. N° '+esc(nro):"")+'</span>':"";
  const edicion='<div class="tanda-ed"'+(ed?"":" hidden")+'>'
   +'<span title="La general, la que autoriza el trámite de la tanda. La individual de cada lote se carga en el lote">Resolución general <input class="mini" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="resolucion" value="'+esc(t.resolucion)+'" placeholder="418/2025"></span>'
   +(camposQuePide(b.base,"tanda").includes("resolucionFecha")||String(t.resolucionFecha||"").trim()?'<span>del <input class="mini fecha" data-mask="fecha" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="resolucionFecha" value="'+esc(t.resolucionFecha||"")+'" placeholder="dd/mm/aaaa" aria-label="Fecha de la resolución"></span>':"")
@@ -5149,22 +5305,31 @@ function bloqueTanda(b,t){
   +(!faltaDatoTanda(b,t)?'<button type="button" class="ch" data-acc="editarTanda" data-t="'+t.id+'">Listo</button>':"")+'</div>';
  const faltaF=partes(ff)?"":'<div class="falta-firma"><b>'+(ff?"La fecha de firma está incompleta":"Falta la fecha de firma")+'</b><span class="ff-por">sin ella, las demás citan la principal «del *****» y no se sabe qué notarial llega</span>'
   +'<label>Firma el <input class="mini fecha" data-mask="fecha" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="fechaFirma" value="'+esc(ff)+'" placeholder="dd/mm/aaaa" aria-label="Fecha de firma de la tanda"></label></div>';
- const der='<span class="der">'+(puedeRevisar()&&t.lotes.some(l=>l.estado==="revisada"&&cargoDe(l)===ROL())?'<button type="button" class="ch" data-acc="volverControl" data-b="'+b.id+'" data-t="'+t.id+'" title="Las controladas de tu mitad vuelven a control, para mirarlas otra vez: elegís cuáles">Volver a control…</button>':"")+(t.lotes.some(l=>l.estado!=="firmada"&&l.estado!=="inscripta"&&String(l.descripcion||"").trim())?'<button type="button" class="ch" data-acc="letrasTanda" data-b="'+b.id+'" data-t="'+t.id+'" title="«Pasar los números a letras» en las descripciones de todos los lotes sin firmar de esta tanda, de una vez">Descripciones a letras</button>':"")+(sinCaratula(t.lotes.map(l=>({b,t,l}))).length>1?'<button type="button" class="ch" data-acc="caratulas" data-b="'+b.id+'" data-t="'+t.id+'" title="Las de los lotes de esta tanda que todavía no la tienen, una por hoja">Imprimir '+sinCaratula(t.lotes.map(l=>({b,t,l}))).length+' carátulas</button>':"")+(new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1?'<button type="button" class="ch" data-acc="gruposTodos" data-modo="abrir">Abrir todos</button><button type="button" class="ch" data-acc="gruposTodos" data-modo="plegar">Plegar todos</button>':"")+'<button type="button" class="ch" data-acc="lotes" data-b="'+b.id+'" data-t="'+t.id+'">+ Lotes</button>'
-  +(t.lotes.length&&!ADMIN()?"":'<button type="button" class="ch borrar" data-acc="borrarTanda" data-b="'+b.id+'" data-t="'+t.id+'">Borrar</button>')+'</span>';
- const h='<div class="tanda"><div class="th"><div class="th-tit"><b>Tanda · '+(t.resolucion?"Resolución "+esc(t.resolucion):"sin resolución")+'</b>'+(meta?'<span class="th-meta">'+meta+'</span>':"")
-  +principalSel+'<button type="button" class="link datos-t" data-acc="editarTanda" data-t="'+t.id+'" aria-expanded="'+(ed?"true":"false")+'">'+(ed?"Cerrar los datos de la tanda":"Datos de la tanda")+'</button></div>'
+ const masT=[(puedeRevisar()&&t.lotes.some(l=>l.estado==="revisada"&&cargoDe(l)===ROL())?'<button type="button" class="ch" data-acc="volverControl" data-b="'+b.id+'" data-t="'+t.id+'" title="Las controladas de tu mitad vuelven a control, para mirarlas otra vez: elegís cuáles">Volver a control…</button>':""),(t.lotes.some(l=>l.estado!=="firmada"&&l.estado!=="inscripta"&&String(l.descripcion||"").trim())?'<button type="button" class="ch" data-acc="letrasTanda" data-b="'+b.id+'" data-t="'+t.id+'" title="«Pasar los números a letras» en las descripciones de todos los lotes sin firmar de esta tanda, de una vez">Descripciones a letras</button>':""),(new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1?'<button type="button" class="ch" data-acc="gruposTodos" data-modo="abrir">Abrir todos</button><button type="button" class="ch" data-acc="gruposTodos" data-modo="plegar">Plegar todos</button>':""),(t.lotes.length&&!ADMIN()?"":'<button type="button" class="ch borrar" data-acc="borrarTanda" data-b="'+b.id+'" data-t="'+t.id+'">Borrar</button>')].join("");
+ const der='<span class="der">'+(sinCaratula(t.lotes.map(l=>({b,t,l}))).length>1?'<button type="button" class="ch" data-acc="caratulas" data-b="'+b.id+'" data-t="'+t.id+'" title="Las de los lotes de esta tanda que todavía no la tienen, una por hoja">Imprimir '+sinCaratula(t.lotes.map(l=>({b,t,l}))).length+' carátulas</button>':"")+'<button type="button" class="ch" data-acc="lotes" data-b="'+b.id+'" data-t="'+t.id+'">+ Lotes</button>'+(masT?'<button type="button" class="ch" data-mas aria-expanded="false">Más ▾</button><span class="mas-caja" hidden>'+masT+'</span>':"")+'</span>';
+ /* La línea de estado de la tanda, como en el mockup «Un barrio, entero» (estación «La tanda»): fichas con su rótulo
+    —Resolución, Lotes, Principal, Firma— y en rojo lo que falta (Baltasar, 21/12/2026: «tiene que ir en consonancia con
+    el artefacto») */
+ const h='<div class="tanda"><div class="th"><div class="stl">'
+  +'<span class="chip'+(t.resolucion?"":" c-r")+'"><i>Resolución</i> '+(t.resolucion?esc(t.resolucion)+(t.resolucionFecha?" del "+esc(t.resolucionFecha):""):"falta")+'</span>'
+  +'<span class="chip"><i>Lotes</i> '+t.lotes.length+'</span>'
+  +principalSel
+  +(partes(ff)?'<span class="chip"><i>Firma el</i> '+esc(ff)+' · '+esc(diasTxt(ff))+'</span>':'<span class="chip c-r"><i>Fecha de firma</i> '+(ff?"incompleta":"falta")+'</span>')
+  +(b.tandas.length>1&&vivos.length?'<span class="chip"><i>Listas</i> '+nRev+' de '+vivos.length+'</span>':"")
+  +(nTarde?'<span class="chip c-r" title="Hay que pedirlos de nuevo">'+nTarde+(nTarde===1?" notarial vence":" notariales vencen")+' antes de la firma</span>':"")
+  +'<button type="button" class="link datos-t" data-acc="editarTanda" data-t="'+t.id+'" aria-expanded="'+(ed?"true":"false")+'">'+(ed?"Cerrar los datos de la tanda":"Datos de la tanda")+'</button></div>'
   +faltaF+'</div>'+edicion;
- if(!t.lotes.length) return h+'<div class="tanda-bar">'+der+'</div><p class="vacio">Sin lotes. «+ Lotes»: se pega la lista de la resolución, no se carga uno por uno.</p></div>';
- const rep=lotesPorExpediente(), conGrupos=new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1;
- return h+'<div class="tanda-bar">'+repartoHtml(t,conGrupos)+der+'</div><div class="tabla"><table'+(conGrupos?' class="con-grupos"':"")+'><thead><tr><th>Adjudicatarios</th><th>Lote</th><th>Manzana</th><th>Responsable</th><th>Escribana</th><th>Estado</th></tr></thead><tbody>'
+ if(!t.lotes.length) return h+'<div class="lotes-card"><div class="tanda-bar"><h4>Los lotes de la tanda</h4>'+der+'</div><p class="vacio">Sin lotes. «+ Lotes»: se pega la lista de la resolución, no se carga uno por uno.</p></div></div>';
+ const designa=puedeDesignar(), rep=lotesPorExpediente(), conGrupos=new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1;
+ return h+'<div class="lotes-card"><div class="tanda-bar"><h4>Los lotes de la tanda</h4>'+repartoHtml(t,conGrupos)+der+'</div><div class="tabla"><table class="'+(conGrupos?"con-grupos ":"")+(designa?"":"sin-esc")+'"><thead><tr><th>Adjudicatarios</th><th>Lote</th><th>Manzana</th><th>Responsable</th><th>Escribana</th><th>Estado</th></tr></thead><tbody>'
   +filasPorPersona(b,t,ordenLotes(t.lotes),l=>{ const e=estadoLote(b,t,l);
    const nt=notarialTarde(t,l), dup=repetidoDe(l,rep), fp=fechaPropiaDistinta(t,l), mio=esMio(l), pr=paraRevisar(b,t,l);
-   return '<tr class="fila'+(mio?' mio':'')+(pr?' arevisar':'')+'" data-acc="lote" data-b="'+b.id+'" data-l="'+l.id+'" tabindex="0" title="Abrir el lote"><td class="nom">'+esc(nombreLote(l))+(String(l.nroEscritura||"").trim()?' <span class="nro-et" title="Número de escritura">Esc. N° '+esc(String(l.nroEscritura).trim())+'</span>':'')+(t.principal===l.id?' <span class="principal-et">★ principal</span>':'')+'<div class="chica">Expte. '+esc(l.expediente||"sin número")+(ultimoCambio(l)?' · último cambio: '+ultimoCambio(l):"")+'</div>'+(e.det?'<div class="obsx">'+esc(e.det)+'</div>':"")+(nt?'<div class="obsx tarde">'+esc(nt)+'</div>':"")+(fp?'<div class="obsx tarde">'+esc(fp)+': si firma con la tanda, abrí el lote y tocá «Que firme con la tanda»</div>':"")+(dup?'<div class="obsx tarde">'+esc(dup)+'</div>':"")+'</td>'
-    +'<td class="lm">'+esc(l.lote||"?")+'</td><td class="lm">'+esc(l.mza||"?")+'</td><td class="lm"><input class="mini resp" list="dlResp" data-b="'+b.id+'" data-l="'+l.id+'" value="'+esc(l.responsable||"")+'" placeholder="sin designar" aria-label="Responsable del lote '+esc(l.lote||"")+'"></td>'
-    +'<td class="lm"><select class="mini esc" data-b="'+b.id+'" data-l="'+l.id+'" aria-label="Escribana que revisa el lote '+esc(l.lote||"")+'"'+((l.estado==="firmada"||l.estado==="inscripta")&&!ADMIN()?" disabled":"")+'>'+[["General","titular"],["Sustituta","sustituta"]].map(([k,n])=>'<option value="'+k+'"'+((l.escribana||"General")===k?" selected":"")+'>'+esc(nombresEscribanas()[n]||k)+'</option>').join("")+'</select></td>'
-    +'<td><span class="et '+e.et+'">'+esc(e.txt)+'</span>'+(pr?' <button type="button" class="p revisar-bt" data-acc="revisar" data-b="'+b.id+'" data-l="'+l.id+'">Revisar</button>':"")+'</td>'
+   return '<tr class="fila'+(mio?' mio':'')+(pr?' arevisar':'')+'" data-acc="lote" data-b="'+b.id+'" data-l="'+l.id+'" tabindex="0" title="Abrir el lote · Expte. '+esc(l.expediente||"sin número")+'"><td class="nom">'+esc(nombreLote(l))+(String(l.nroEscritura||"").trim()?' <span class="nro-et" title="Número de escritura">Esc. N° '+esc(String(l.nroEscritura).trim())+'</span>':'')+(t.principal===l.id?' <span class="chip c-b principal-et">principal</span>':'')+'<div class="meta">Lote '+esc(l.lote||"?")+' · Mza '+esc(l.mza||"?")+'</div>'+(fp?'<div class="obsx tarde">'+esc(fp)+': si firma con la tanda, abrí el lote y tocá «Que firme con la tanda»</div>':"")+(dup?'<div class="obsx tarde">'+esc(dup)+'</div>':"")+'</td>'
+    +'<td class="lm c-lm">'+esc(l.lote||"?")+'</td><td class="lm c-lm">'+esc(l.mza||"?")+'</td><td class="lm c-resp">'+(designa?'<input class="mini resp" list="dlResp" data-b="'+b.id+'" data-l="'+l.id+'" value="'+esc(l.responsable||"")+'" placeholder="sin designar" aria-label="Responsable del lote '+esc(l.lote||"")+'">':(String(l.responsable||"").trim()?esc(l.responsable):'<span class="sin">sin designar</span>'))+'</td>'
+    +'<td class="lm c-esc">'+(designa?'<select class="mini esc" data-b="'+b.id+'" data-l="'+l.id+'" aria-label="Escribana que revisa el lote '+esc(l.lote||"")+'"'+((l.estado==="firmada"||l.estado==="inscripta")&&!ADMIN()?" disabled":"")+'>'+[["General","titular"],["Sustituta","sustituta"]].map(([k,n])=>'<option value="'+k+'"'+((l.escribana||"General")===k?" selected":"")+'>'+esc(nombresEscribanas()[n]||k)+'</option>').join("")+'</select>':esc(nombresEscribanas()[(l.escribana||"General")==="Sustituta"?"sustituta":"titular"]||(l.escribana||"General")))+'</td>'
+    +'<td class="c-est">'+(()=>{ const li=listaDe(e); return (li.mot?'<span class="motivo">'+esc(li.mot)+'</span>':"")+(nt?'<span class="aviso-der tarde" title="'+esc(nt)+'">Notarial vencido para la firma</span>':"")+'<span class="et lista-et '+li.cl+'">'+esc(li.chip)+'</span>'; })()+(pr?' <button type="button" class="p revisar-bt" data-acc="revisar" data-b="'+b.id+'" data-l="'+l.id+'">Revisar</button>':"")+'</td>'
     +'</tr>'; })
-  +'</tbody></table></div></div>';
+  +'</tbody></table></div></div></div>';
 }
 /* Los lotes de cada uno, plegables (Baltasar, 18/11/2026, de la opción E del lienzo): en la tabla de la tanda,
    agrupados por quien los lleva, con un renglón que se pliega. Lo tuyo primero y abierto, lo de los demás
@@ -5211,16 +5376,28 @@ function letrasTanda(b,t){
   avisar("Pasadas a letras "+cambian.length+(cambian.length===1?" descripción":" descripciones")+". Leelas al revisar."+(sinU.length?" Ojo: en "+sinU.map(x=>loteCorto(x.l)).join(", ")+" hay números con decimales sin unidad que no se tocaron.":""),!!sinU.length);
  });
 }
+/* Adentro de cada persona, una subcarpeta por escribana (Baltasar, 21/12/2026: «si tiene 5 con la General y 5 con la
+   Sustituta, que haya como subcarpetas para bajar»). Si todos van con la misma, no hay subcarpeta: lo dice el renglón de
+   la persona. La columna «Escribana» queda sólo para quien reparte, que es quien la cambia. */
+function filasPorEscribana(b,xs,fila,gk,pl){
+ const con=k=>xs.filter(l=>cargoDe(l)===k), marca=(l,extra,cl)=>fila(l).replace('<tr class="fila','<tr'+(gk?' data-g="'+esc(gk)+'"':"")+extra+' class="fila'+cl);
+ const ks=["General","Sustituta"].filter(k=>con(k).length);
+ if(ks.length<2) return xs.map(l=>marca(l,"",pl?" oculta":"")).join("");
+ const m=plegadosLeer();
+ return ks.map(k=>{ const sk=(gk||"sin")+"|"+k, spl=!!m[sk], ys=con(k);
+  return '<tr class="subgrupo'+(pl?" oculta":"")+'"'+(gk?' data-g="'+esc(gk)+'"':"")+'><td colspan="6"><button type="button" class="sub-bt" data-acc="subgrupo" data-sk="'+esc(sk)+'" aria-expanded="'+(spl?"false":"true")+'"><span class="fl" aria-hidden="true">'+(spl?"▸":"▾")+'</span>'+esc(CARGO_TXT[k])+'<span class="cu">'+ys.length+'</span></button></td></tr>'
+   +ys.map(l=>marca(l,' data-sg="'+esc(sk)+'"',(pl?" oculta":"")+(spl?" oculta-s":""))).join(""); }).join("");
+}
 function filasPorPersona(b,t,lotes,fila){
  const gs=new Map();
  lotes.forEach(l=>{ const r=String(l.responsable||"").trim(), k=normN(r); if(!gs.has(k)) gs.set(k,{k,n:r||"Sin designar",xs:[],mio:!!k&&mismoNombre(r,quienNombre())}); gs.get(k).xs.push(l); });
- if(gs.size<2) return lotes.map(fila).join("");
+ if(gs.size<2) return filasPorEscribana(b,lotes,fila,"",false);
  const lista=[...gs.values()].sort((a,c)=>(c.mio-a.mio)||((a.k==="")-(c.k===""))||a.n.localeCompare(c.n,"es")), hayMio=lista.some(g=>g.mio);
- return lista.map(g=>{ const gk=t.id+"|"+g.k, pl=grupoPlegado(gk,g.mio,hayMio);
-  return '<tr class="grupo'+(g.mio?" mio":"")+'"><td colspan="6"><button type="button" class="grupo-bt" data-acc="grupo" data-gk="'+esc(gk)+'" aria-expanded="'+(pl?"false":"true")+'"><span class="fl" aria-hidden="true">'+(pl?"▸":"▾")+'</span><b>'+esc(g.n)+'</b>'+(g.mio?'<span class="tuyo">lo tuyo</span>':"")+'<span class="cu">'+g.xs.length+(g.xs.length===1?" lote":" lotes")+'</span>'+avanceHtml(avanceDe(b,g.xs),"rs")+'</button></td></tr>'
+ return lista.map(g=>{ const gk=t.id+"|"+g.k, pl=grupoPlegado(gk,g.mio,hayMio), una=new Set(g.xs.map(cargoDe)).size===1;
+  return '<tr class="grupo'+(g.mio?" mio":"")+'"><td colspan="6"><button type="button" class="grupo-bt" data-acc="grupo" data-gk="'+esc(gk)+'" aria-expanded="'+(pl?"false":"true")+'"><span class="fl" aria-hidden="true">'+(pl?"▸":"▾")+'</span><b>'+esc(g.n)+'</b>'+(g.mio?'<span class="tuyo">lo tuyo</span>':"")+'<span class="cu">'+g.xs.length+(g.xs.length===1?" lote":" lotes")+(una?' · '+esc(CARGO_TXT[cargoDe(g.xs[0])]):"")+'</span></button></td></tr>'
    /* los rótulos de las columnas, recién al abrir el grupo (mockup «orientación», L2) */
    +'<tr class="cols'+(pl?" oculta":"")+'" data-g="'+esc(gk)+'" aria-hidden="true"><td>Adjudicatarios</td><td>Lote</td><td>Manzana</td><td>Responsable</td><td>Escribana</td><td>Estado</td></tr>'
-   +g.xs.map(l=>fila(l).replace('<tr class="fila','<tr data-g="'+esc(gk)+'" class="fila'+(pl?" oculta":""))).join(""); }).join("");
+   +filasPorEscribana(b,g.xs,fila,gk,pl); }).join("");
 }
 function accionTablero(acc,bid,tid,lid,el){
  if(acc==="nada") return;
@@ -5232,7 +5409,10 @@ function accionTablero(acc,bid,tid,lid,el){
   if(TANDA_ED.has(id)){ const i=document.querySelector('#v-tablero .tanda-ed input.mini[data-t="'+id+'"]'); if(i) i.focus(); } return; }
  if(acc==="grupo"){ const gk=el.dataset.gk, abre=el.getAttribute("aria-expanded")!=="true", m=plegadosLeer(); m[gk]=!abre; lsPoner(PLEG_K,JSON.stringify(m));
   el.setAttribute("aria-expanded",abre?"true":"false"); el.querySelector(".fl").textContent=abre?"▾":"▸";
-  el.closest("tbody").querySelectorAll("tr.fila,tr.cols").forEach(tr=>{ if(tr.dataset.g===gk) tr.classList.toggle("oculta",!abre); }); return; }
+  el.closest("tbody").querySelectorAll("tr.fila,tr.cols,tr.subgrupo").forEach(tr=>{ if(tr.dataset.g===gk) tr.classList.toggle("oculta",!abre); }); return; }
+ if(acc==="subgrupo"){ const sk=el.dataset.sk, abre=el.getAttribute("aria-expanded")!=="true", m=plegadosLeer(); m[sk]=!abre; lsPoner(PLEG_K,JSON.stringify(m));
+  el.setAttribute("aria-expanded",abre?"true":"false"); el.querySelector(".fl").textContent=abre?"▾":"▸";
+  el.closest("tbody").querySelectorAll("tr.fila").forEach(tr=>{ if(tr.dataset.sg===sk) tr.classList.toggle("oculta-s",!abre); }); return; }
  if(acc==="gruposTodos"){ const abre=el.dataset.modo==="abrir", caja=el.closest(".tanda"); if(caja) caja.querySelectorAll(".grupo-bt").forEach(bt=>{ if((bt.getAttribute("aria-expanded")==="true")!==abre) accionTablero("grupo",null,null,null,bt); }); return; }
  const b=bDe(bid);
  if(acc==="sesion"){ empezarRevision(el.dataset.con); return; }
