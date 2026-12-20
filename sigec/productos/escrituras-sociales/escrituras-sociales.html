@@ -741,6 +741,55 @@ html[data-theme="dark"] .franja-r.azul{background:#102A43;color:#B2DDFF;box-shad
 .mitad.plegada .mh-bt .fl{transform:rotate(-90deg)}
 .mitad.plegada .mcuerpo{display:none}
 .mitad.plegada .barra-mitad{margin-bottom:0}
+
+/* ═══ La tarjeta del barrio con jerarquía (mockup «Escrituras sociales: orientación», L1/L2, opción B «la fracción»;
+   20/12/2026): el avance del barrio grande y arriba, la tanda en un recuadro con lo que falta en rojo, cada persona con
+   su fracción, y los rótulos de las columnas recién al abrir un grupo ═══ */
+.bh .avance{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.bh .avance+.der{margin-left:12px}
+.bh .avance .fr{font-size:14px;font-weight:600;color:var(--muted)}
+.bh .avance .fr b{font-size:22px;font-weight:800;color:var(--tx)}
+.bh .avance .fr-de,.grupo-bt .rs .fr-de{font-size:12px;color:var(--muted);font-weight:500}
+.tanda .th{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;background:var(--bone);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0 4px}
+.tanda .th .th-tit{flex:1 1 100%;display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;min-width:0}
+.tanda .th .th-tit b{font-size:15px;font-weight:800}
+.tanda .th .th-meta{font-size:13px;color:var(--muted)}
+.tanda .th .tanda-pr{font-size:13px;color:var(--tx);display:inline-flex;align-items:center;gap:6px}
+.tanda .th .tanda-pr select.principal{font-family:inherit;font-size:13px;font-weight:700;color:var(--tx);border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 4px;max-width:340px;field-sizing:content}
+.tanda .th .tanda-pr select.principal:hover,.tanda .th .tanda-pr select.principal:focus{border-color:var(--line);background:var(--pap)}
+.tanda .th button.datos-t{font-size:13px;font-weight:600;margin-left:auto}
+.falta-firma{flex:1 0 100%;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:9px 12px;border-radius:8px;background:#FEF3F2;border:1px solid #FECDCA;color:#B42318;font-size:13.5px}
+.falta-firma .ff-por{font-size:12.5px}
+.falta-firma label{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.falta-firma input.mini{font-family:inherit;font-size:13px;padding:4px 8px;border-radius:6px;border:1.5px solid #F04438;background:#fff;color:#172033;width:112px}
+html[data-theme="dark"] .falta-firma{background:#55160C;border-color:#912018;color:#FDA29B}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .falta-firma{background:#55160C;border-color:#912018;color:#FDA29B}}
+.tanda-ed{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-size:13px;background:var(--bone);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px}
+.tanda-ed[hidden]{display:none}
+.tanda-ed input.mini{font-family:inherit;font-size:12.5px;padding:4px 8px;border-radius:6px;border:1.5px solid var(--line);background:var(--pap);color:var(--tx);width:120px}
+.tanda-ed input.mini.fecha{width:106px}
+.tanda-ed button.ch{margin-left:auto}
+.tanda-bar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:6px 0 8px}
+.tanda-bar .reparto{margin:0 2px;font-size:12.5px}
+.tanda-bar .der{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+table.con-grupos thead{display:none}
+tr.cols td{font-size:11.5px;font-weight:700;color:var(--muted);padding:6px 8px 4px;border-top:0;background:transparent}
+tr.cols.oculta{display:none}
+.grupo-bt{align-items:center;padding:11px 14px}
+.grupo-bt b{font-size:15px}
+.grupo-bt .tuyo{font-size:11.5px;font-weight:700;color:var(--acc);background:var(--acc-s);border-radius:999px;padding:1px 8px}
+.grupo-bt .rs{margin-left:auto;display:flex;align-items:baseline;gap:10px;font-weight:500;text-align:right}
+.grupo-bt .rs .fr{font-size:13px;font-weight:600;color:var(--muted)}
+.grupo-bt .rs .fr b{font-size:16px;font-weight:800;color:var(--tx)}
+#v-tablero .tabla tr.fila.mio td:first-child,#v-tablero .tabla tr.fila.arevisar td:first-child{padding-left:10px}
+@media(max-width:700px){.tanda-ed input.mini{width:100%}.tanda-ed>span{flex:1 1 100%}}
+@media(max-width:600px){
+ .bh .avance{flex:1 0 100%;align-items:flex-start;margin-left:26px}
+ .bh .avance+.der{margin-left:0}
+ .falta-firma label{margin-left:0}
+ #v-tablero .tabla tr.cols{display:none}
+ .grupo-bt{flex-wrap:wrap}.grupo-bt .rs{flex:1 0 100%;margin-left:24px;flex-wrap:wrap;gap:2px 10px;justify-content:flex-start}
+}
 </style>
 </head>
 <body>
@@ -5010,6 +5059,22 @@ function pintarTablero0(){
  $$("#v-tablero input.mini.resp").forEach(inp=>inp.onkeydown=e=>{ if(e.key==="Enter") inp.blur(); });
  pintarSugResp();
 }
+/* El avance, grande y arriba (mockup «Escrituras sociales: orientación», «La tarjeta del barrio», opción B «la fracción»;
+   Baltasar, 20/12/2026: «los cambios de jerarquía visual también»). Cuenta las vivas —sin firmar— con revisionVale, como
+   «Próximas firmas»: «21 de 39 revisadas»; lo demás, en texto chico. Sirve para el barrio y para cada persona. */
+function avanceDe(b,ls){
+ const tDe=x=>b.tandas.find(t=>t.lotes.includes(x))||b.tandas[0];
+ const vivos=ls.filter(l=>l.estado!=="firmada"&&l.estado!=="inscripta");
+ const ok=vivos.filter(l=>{ try{ return revisionVale(b,tDe(l),l); }catch(e){ return false; } }).length;
+ const c={}; vivos.forEach(l=>{ const k=l.estado||""; c[k]=(c[k]||0)+1; });
+ const q=(n,a,z)=>n?n+" "+(n===1?a:z):"";
+ return {ok,n:vivos.length,todas:ls.length,resto:[q(c.observada,"volvió","volvieron"),q(c.enRevision,"en control","en control"),q(c[""],"en confección","en confección"),q(ls.length-vivos.length,"firmada","firmadas")].filter(Boolean).join(" · ")};
+}
+function avanceHtml(a,cl){
+ if(!a.todas) return "";
+ if(!a.n) return '<span class="'+cl+'"><span class="fr-de">'+esc(a.resto)+'</span></span>';
+ return '<span class="'+cl+'"><span class="fr"><b>'+a.ok+'</b> de '+a.n+' revisada'+(a.n===1?"":"s")+'</span>'+(a.resto?'<span class="fr-de">'+esc(a.resto)+'</span>':"")+'</span>';
+}
 function bloqueBarrio(b){
  const n=b.tandas.reduce((s,t)=>s+t.lotes.length,0);
  const faltanBarrio=camposQuePide(b.base,"barrio").filter(c=>!String(b.datos[c]||"").trim());
@@ -5021,9 +5086,11 @@ function bloqueBarrio(b){
   : '<span class="rojo">Sin base</span> · los lotes se pueden cargar igual: la minuta se arma el día que exista';
  if(ultimoCambio(b)) dato+=' · último cambio: '+ultimoCambio(b);
  return '<div class="barrio'+(estaPlegado(b.id)?" plegado":"")+'"><div class="bh" data-b="'+b.id+'"><span class="fl">▾</span><span class="nom">'+esc(b.nombre)+'</span>'
-  +'<span class="cuenta">'+n+' lote'+(n===1?"":"s")+'</span>'
+  +'<span class="cuenta">'+n+' lote'+(n===1?"":"s")+(b.tandas.length>1?' · '+b.tandas.length+' tandas':'')+'</span>'
+  +avanceHtml(avanceDe(b,b.tandas.flatMap(t=>t.lotes)),"avance")
   +'<span class="der"><button type="button" class="ch" data-acc="base" data-b="'+b.id+'">'+(b.base.runs.length?"Cambiar la minuta base":"Armar la minuta base")+'</button>'
   +'<button type="button" class="ch" data-acc="tanda" data-b="'+b.id+'">+ Tanda</button>'
+  +(n&&b.base.runs.length?'<button type="button" class="ch" data-acc="bajarTodas" data-b="'+b.id+'" title="Un .zip con el Word de cada escritura del barrio, como «Descargar el Word». No las marca impresas">Bajar todas</button>':'')
   +(barrioBorrable(b)?'<button type="button" class="ch borrar" data-acc="borrar" data-b="'+b.id+'">Borrar</button>':'')+'</span></div>'
   +'<div class="bc"><p class="dato">'+dato+'</p>'
   +(b.tandas.length?b.tandas.map(t=>bloqueTanda(b,t)).join(""):'<p class="vacio">Todavía no hay ninguna tanda. Una tanda es una resolución o una ampliación con sus lotes: «+ Tanda».</p>')
@@ -5049,27 +5116,47 @@ function repetidoDe(l,m){
  const xs=(m.get(claveExp(l.expediente))||[]).filter(z=>z.l!==l); if(!xs.length) return "";
  return "expediente repetido: también en "+xs.map(z=>z.b.nombre+" · "+loteCorto(z.l)+(z.l.responsable?" (lo cargó "+z.l.responsable+")":"")).join("; ")+". Hay que borrar uno.";
 }
-function repartoHtml(t){
+function repartoHtml(t,conGrupos){
  const por={}, mitad={General:0,Sustituta:0}; let sin=0;
  t.lotes.forEach(l=>{ const r=String(l.responsable||"").trim(); if(r){ const k=normN(r); (por[k]=por[k]||{n:r,c:0}).c++; } else sin++; mitad[l.escribana==="Sustituta"?"Sustituta":"General"]++; });
  const n=nombresEscribanas(), gente=Object.values(por).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n,"es"));
- return '<p class="reparto"><b>Reparto:</b> '+(gente.length?gente.map(x=>esc(x.n)+' '+x.c).join(" · "):"nadie todavía")+(sin?' · <span class="rojo">sin designar '+sin+'</span>':"")
-  +'<span class="sep">|</span><b>Revisan:</b> '+esc(n.titular||"General")+' '+mitad.General+' · '+esc(n.sustituta||"Sustituta")+' '+mitad.Sustituta+'</p>';
+ return '<p class="reparto">'+(conGrupos?(sin?'<span class="rojo">sin designar '+sin+'</span><span class="sep">|</span>':""):'<b>Reparto:</b> '+(gente.length?gente.map(x=>esc(x.n)+' '+x.c).join(" · "):"nadie todavía")+(sin?' · <span class="rojo">sin designar '+sin+'</span>':"")+'<span class="sep">|</span>')
+  +'<b>Revisan:</b> '+esc(n.titular||"General")+' '+mitad.General+' · '+esc(n.sustituta||"Sustituta")+' '+mitad.Sustituta+'</p>';
+}
+/* La tanda, en un recuadro: «Tanda · Resolución …», la firma, la principal y «Datos de la tanda», que abre los casilleros
+   (resolución, fecha, unidades, firma). Se abren solos si falta la resolución. La fecha de firma que falta, en rojo y con su
+   casillero a la vista. Debajo, quién revisa y las herramientas (mockup «orientación», L1). */
+const TANDA_ED=new Set();
+function faltaDatoTanda(b,t){
+ if(!String(t.resolucion||"").trim()) return true;
+ if(camposQuePide(b.base,"tanda").includes("resolucionFecha")&&!String(t.resolucionFecha||"").trim()) return true;
+ if(camposQuePide(b.base,"tanda").includes("unidades")&&!String(t.unidades||"").trim()) return true;
+ return false;
 }
 function bloqueTanda(b,t){
- const h='<div class="tanda"><div class="th"><b>'+(t.resolucion?"Resolución "+esc(t.resolucion):"Tanda sin resolución")+'</b><span class="sep">·</span>'
+ if(faltaDatoTanda(b,t)) TANDA_ED.add(t.id);
+ const ed=TANDA_ED.has(t.id), ff=String(t.fechaFirma||"").trim(), vivos=t.lotes.filter(l=>l.estado!=="firmada"&&l.estado!=="inscripta");
+ const nRev=vivos.filter(l=>{ try{ return revisionVale(b,t,l); }catch(e){ return false; } }).length;
+ const meta=[t.resolucionFecha?"del "+esc(t.resolucionFecha):"", partes(ff)?"firma el "+esc(ff)+" · "+esc(diasTxt(ff)):"",
+  b.tandas.length>1&&t.lotes.length?(vivos.length?nRev+" de "+vivos.length+" revisadas":"todas firmadas"):""].filter(Boolean).join(" · ");
+ const pl=t.lotes.find(x=>x.id===t.principal), nro=pl&&String(pl.nroEscritura||"").trim();
+ const principalSel=t.lotes.length>1?'<span class="tanda-pr" title="Las copias de la tanda van agregadas a ésta: las demás dicen «corren agregadas a la Escritura número …» con su número">★ Principal <select class="mini principal" data-b="'+b.id+'" data-t="'+t.id+'" aria-label="Escritura principal de la tanda"><option value="">— ninguna —</option>'+ordenLotes(t.lotes).map(l=>'<option value="'+l.id+'"'+(t.principal===l.id?" selected":"")+'>'+esc(loteCorto(l)+" · "+nombreLote(l))+'</option>').join("")+'</select>'+(nro?' · Esc. N° '+esc(nro):"")+'</span>':"";
+ const edicion='<div class="tanda-ed"'+(ed?"":" hidden")+'>'
   +'<span title="La general, la que autoriza el trámite de la tanda. La individual de cada lote se carga en el lote">Resolución general <input class="mini" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="resolucion" value="'+esc(t.resolucion)+'" placeholder="418/2025"></span>'
-  /* la fecha de la resolución, cuando la base la marca, la de la tanda o la del lote, que es la misma
-     (una ampliación cita otra; con la base modelo se tipeaba en cada lote, 10/11/2026) */
   +(camposQuePide(b.base,"tanda").includes("resolucionFecha")||String(t.resolucionFecha||"").trim()?'<span>del <input class="mini fecha" data-mask="fecha" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="resolucionFecha" value="'+esc(t.resolucionFecha||"")+'" placeholder="dd/mm/aaaa" aria-label="Fecha de la resolución"></span>':"")
   +(camposQuePide(b.base,"tanda").includes("unidades")||String(t.unidades||"").trim()?'<span>Unidades <input class="mini" inputmode="numeric" style="width:56px" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="unidades" value="'+esc(t.unidades||"")+'" placeholder="39" aria-label="Unidades que autoriza la resolución"></span>':"")
-  +'<span>Firma el <input class="mini fecha" data-mask="fecha" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="fechaFirma" value="'+esc(t.fechaFirma)+'" placeholder="dd/mm/aaaa">'+(partes(t.fechaFirma)?" · "+diasTxt(t.fechaFirma):"")+'</span>'
-  +(t.lotes.length>1?'<span title="Las copias de la tanda van agregadas a ésta: las demás dicen «corren agregadas a la Escritura número …» con su número">Escritura principal <select class="mini principal" data-b="'+b.id+'" data-t="'+t.id+'" aria-label="Escritura principal de la tanda"><option value="">— ninguna —</option>'+ordenLotes(t.lotes).map(l=>'<option value="'+l.id+'"'+(t.principal===l.id?" selected":"")+'>'+esc(loteCorto(l)+" · "+nombreLote(l))+'</option>').join("")+'</select></span>':"")
-  +'<span class="der">'+(puedeRevisar()&&t.lotes.some(l=>l.estado==="revisada"&&cargoDe(l)===ROL())?'<button type="button" class="ch" data-acc="volverControl" data-b="'+b.id+'" data-t="'+t.id+'" title="Las controladas de tu mitad vuelven a control, para mirarlas otra vez: elegís cuáles">Volver a control…</button>':"")+(t.lotes.some(l=>l.estado!=="firmada"&&l.estado!=="inscripta"&&String(l.descripcion||"").trim())?'<button type="button" class="ch" data-acc="letrasTanda" data-b="'+b.id+'" data-t="'+t.id+'" title="«Pasar los números a letras» en las descripciones de todos los lotes sin firmar de esta tanda, de una vez">Descripciones a letras</button>':"")+(sinCaratula(t.lotes.map(l=>({b,t,l}))).length>1?'<button type="button" class="ch" data-acc="caratulas" data-b="'+b.id+'" data-t="'+t.id+'" title="Las de los lotes de esta tanda que todavía no la tienen, una por hoja">Imprimir '+sinCaratula(t.lotes.map(l=>({b,t,l}))).length+' carátulas</button>':"")+(new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1?'<button type="button" class="ch" data-acc="gruposTodos" data-modo="abrir">Abrir todos</button><button type="button" class="ch" data-acc="gruposTodos" data-modo="plegar">Plegar todos</button>':"")+'<button type="button" class="ch" data-acc="lotes" data-b="'+b.id+'" data-t="'+t.id+'">+ Lotes</button>'
-  +(t.lotes.length&&!ADMIN()?"":'<button type="button" class="ch borrar" data-acc="borrarTanda" data-b="'+b.id+'" data-t="'+t.id+'">Borrar</button>')+'</span></div>';
- if(!t.lotes.length) return h+'<p class="vacio">Sin lotes. «+ Lotes»: se pega la lista de la resolución, no se carga uno por uno.</p></div>';
- const rep=lotesPorExpediente();
- return h+repartoHtml(t)+'<div class="tabla"><table><thead><tr><th>Adjudicatarios</th><th>Lote</th><th>Manzana</th><th>Responsable</th><th>Escribana</th><th>Estado</th></tr></thead><tbody>'
+  +(partes(ff)?'<span>Firma el <input class="mini fecha" data-mask="fecha" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="fechaFirma" value="'+esc(t.fechaFirma)+'" placeholder="dd/mm/aaaa"> · '+diasTxt(t.fechaFirma)+'</span>':"")
+  +(!faltaDatoTanda(b,t)?'<button type="button" class="ch" data-acc="editarTanda" data-t="'+t.id+'">Listo</button>':"")+'</div>';
+ const faltaF=partes(ff)?"":'<div class="falta-firma"><b>'+(ff?"La fecha de firma está incompleta":"Falta la fecha de firma")+'</b><span class="ff-por">sin ella, las demás citan la principal «del *****» y no se sabe qué notarial llega</span>'
+  +'<label>Firma el <input class="mini fecha" data-mask="fecha" data-b="'+b.id+'" data-t="'+t.id+'" data-campo="fechaFirma" value="'+esc(ff)+'" placeholder="dd/mm/aaaa" aria-label="Fecha de firma de la tanda"></label></div>';
+ const der='<span class="der">'+(puedeRevisar()&&t.lotes.some(l=>l.estado==="revisada"&&cargoDe(l)===ROL())?'<button type="button" class="ch" data-acc="volverControl" data-b="'+b.id+'" data-t="'+t.id+'" title="Las controladas de tu mitad vuelven a control, para mirarlas otra vez: elegís cuáles">Volver a control…</button>':"")+(t.lotes.some(l=>l.estado!=="firmada"&&l.estado!=="inscripta"&&String(l.descripcion||"").trim())?'<button type="button" class="ch" data-acc="letrasTanda" data-b="'+b.id+'" data-t="'+t.id+'" title="«Pasar los números a letras» en las descripciones de todos los lotes sin firmar de esta tanda, de una vez">Descripciones a letras</button>':"")+(sinCaratula(t.lotes.map(l=>({b,t,l}))).length>1?'<button type="button" class="ch" data-acc="caratulas" data-b="'+b.id+'" data-t="'+t.id+'" title="Las de los lotes de esta tanda que todavía no la tienen, una por hoja">Imprimir '+sinCaratula(t.lotes.map(l=>({b,t,l}))).length+' carátulas</button>':"")+(new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1?'<button type="button" class="ch" data-acc="gruposTodos" data-modo="abrir">Abrir todos</button><button type="button" class="ch" data-acc="gruposTodos" data-modo="plegar">Plegar todos</button>':"")+'<button type="button" class="ch" data-acc="lotes" data-b="'+b.id+'" data-t="'+t.id+'">+ Lotes</button>'
+  +(t.lotes.length&&!ADMIN()?"":'<button type="button" class="ch borrar" data-acc="borrarTanda" data-b="'+b.id+'" data-t="'+t.id+'">Borrar</button>')+'</span>';
+ const h='<div class="tanda"><div class="th"><div class="th-tit"><b>Tanda · '+(t.resolucion?"Resolución "+esc(t.resolucion):"sin resolución")+'</b>'+(meta?'<span class="th-meta">'+meta+'</span>':"")
+  +principalSel+'<button type="button" class="link datos-t" data-acc="editarTanda" data-t="'+t.id+'" aria-expanded="'+(ed?"true":"false")+'">'+(ed?"Cerrar los datos de la tanda":"Datos de la tanda")+'</button></div>'
+  +faltaF+'</div>'+edicion;
+ if(!t.lotes.length) return h+'<div class="tanda-bar">'+der+'</div><p class="vacio">Sin lotes. «+ Lotes»: se pega la lista de la resolución, no se carga uno por uno.</p></div>';
+ const rep=lotesPorExpediente(), conGrupos=new Set(t.lotes.map(l=>normN(l.responsable||""))).size>1;
+ return h+'<div class="tanda-bar">'+repartoHtml(t,conGrupos)+der+'</div><div class="tabla"><table'+(conGrupos?' class="con-grupos"':"")+'><thead><tr><th>Adjudicatarios</th><th>Lote</th><th>Manzana</th><th>Responsable</th><th>Escribana</th><th>Estado</th></tr></thead><tbody>'
   +filasPorPersona(b,t,ordenLotes(t.lotes),l=>{ const e=estadoLote(b,t,l);
    const nt=notarialTarde(t,l), dup=repetidoDe(l,rep), fp=fechaPropiaDistinta(t,l), mio=esMio(l), pr=paraRevisar(b,t,l);
    return '<tr class="fila'+(mio?' mio':'')+(pr?' arevisar':'')+'" data-acc="lote" data-b="'+b.id+'" data-l="'+l.id+'" tabindex="0" title="Abrir el lote"><td class="nom">'+esc(nombreLote(l))+(String(l.nroEscritura||"").trim()?' <span class="nro-et" title="Número de escritura">Esc. N° '+esc(String(l.nroEscritura).trim())+'</span>':'')+(t.principal===l.id?' <span class="principal-et">★ principal</span>':'')+'<div class="chica">Expte. '+esc(l.expediente||"sin número")+(ultimoCambio(l)?' · último cambio: '+ultimoCambio(l):"")+'</div>'+(e.det?'<div class="obsx">'+esc(e.det)+'</div>':"")+(nt?'<div class="obsx tarde">'+esc(nt)+'</div>':"")+(fp?'<div class="obsx tarde">'+esc(fp)+': si firma con la tanda, abrí el lote y tocá «Que firme con la tanda»</div>':"")+(dup?'<div class="obsx tarde">'+esc(dup)+'</div>':"")+'</td>'
@@ -5086,11 +5173,6 @@ function bloqueTanda(b,t){
 const PLEG_K="sigec_sociales_grupos"; /* «sigec_sociales_plegados» es el de los barrios */
 function plegadosLeer(){ try{ const m=JSON.parse(lsLeer(PLEG_K)||"{}"); return m&&typeof m==="object"&&!Array.isArray(m)?m:{}; }catch(e){ return {}; } }
 function grupoPlegado(gk,mio,hayMio){ const m=plegadosLeer(); return gk in m?!!m[gk]:(hayMio&&!mio); }
-function resumenGrupo(xs){
- const c={}; xs.forEach(l=>{ const e=l.estado||""; c[e]=(c[e]||0)+1; });
- const q=(n,a,b)=>n?n+" "+(n===1?a:b):"";
- return [q(c.observada,"volvió","volvieron"),q(c[""],"en confección","en confección"),q(c.enRevision,"en control","en control"),q(c.revisada,"revisada","revisadas"),q((c.firmada||0)+(c.inscripta||0),"firmada","firmadas")].filter(Boolean).join(" · ");
-}
 /* «Pasar los números a letras» en toda la tanda (Baltasar, 19/11/2026: «hacé el botón de la tanda», para las
    descripciones ya cargadas antes del formato nuevo). Lo mismo que el botón de cada lote: lo de antes queda guardado
    y en cada lote se vuelve con «Volver a como estaba». Las firmadas no se tocan; las revisadas avisan el cambio. */
@@ -5135,7 +5217,9 @@ function filasPorPersona(b,t,lotes,fila){
  if(gs.size<2) return lotes.map(fila).join("");
  const lista=[...gs.values()].sort((a,c)=>(c.mio-a.mio)||((a.k==="")-(c.k===""))||a.n.localeCompare(c.n,"es")), hayMio=lista.some(g=>g.mio);
  return lista.map(g=>{ const gk=t.id+"|"+g.k, pl=grupoPlegado(gk,g.mio,hayMio);
-  return '<tr class="grupo"><td colspan="6"><button type="button" class="grupo-bt" data-acc="grupo" data-gk="'+esc(gk)+'" aria-expanded="'+(pl?"false":"true")+'"><span class="fl" aria-hidden="true">'+(pl?"▸":"▾")+'</span><b>'+esc(g.n)+(g.mio?" · lo tuyo":"")+'</b><span class="cu">'+g.xs.length+(g.xs.length===1?" lote":" lotes")+'</span><span class="rs">'+esc(resumenGrupo(g.xs))+'</span></button></td></tr>'
+  return '<tr class="grupo'+(g.mio?" mio":"")+'"><td colspan="6"><button type="button" class="grupo-bt" data-acc="grupo" data-gk="'+esc(gk)+'" aria-expanded="'+(pl?"false":"true")+'"><span class="fl" aria-hidden="true">'+(pl?"▸":"▾")+'</span><b>'+esc(g.n)+'</b>'+(g.mio?'<span class="tuyo">lo tuyo</span>':"")+'<span class="cu">'+g.xs.length+(g.xs.length===1?" lote":" lotes")+'</span>'+avanceHtml(avanceDe(b,g.xs),"rs")+'</button></td></tr>'
+   /* los rótulos de las columnas, recién al abrir el grupo (mockup «orientación», L2) */
+   +'<tr class="cols'+(pl?" oculta":"")+'" data-g="'+esc(gk)+'" aria-hidden="true"><td>Adjudicatarios</td><td>Lote</td><td>Manzana</td><td>Responsable</td><td>Escribana</td><td>Estado</td></tr>'
    +g.xs.map(l=>fila(l).replace('<tr class="fila','<tr data-g="'+esc(gk)+'" class="fila'+(pl?" oculta":""))).join(""); }).join("");
 }
 function accionTablero(acc,bid,tid,lid,el){
@@ -5144,9 +5228,11 @@ function accionTablero(acc,bid,tid,lid,el){
  if(acc==="volverControl"){ const b=bDe(bid), t=b&&b.tandas.find(x=>x.id===tid); if(t) volverAControl(b,t); return; }
  if(acc==="mitad"){ const k=el.dataset.mk, card=el.closest(".mitad"), pl=!card.classList.contains("plegada"), m=mitadLeer(); m[k]=pl; lsPoner("sigec_sociales_mitad",JSON.stringify(m));
   card.classList.toggle("plegada",pl); el.setAttribute("aria-expanded",pl?"false":"true"); return; }
+ if(acc==="editarTanda"){ const id=el.dataset.t; if(TANDA_ED.has(id)) TANDA_ED.delete(id); else TANDA_ED.add(id); pintarTablero();
+  if(TANDA_ED.has(id)){ const i=document.querySelector('#v-tablero .tanda-ed input.mini[data-t="'+id+'"]'); if(i) i.focus(); } return; }
  if(acc==="grupo"){ const gk=el.dataset.gk, abre=el.getAttribute("aria-expanded")!=="true", m=plegadosLeer(); m[gk]=!abre; lsPoner(PLEG_K,JSON.stringify(m));
   el.setAttribute("aria-expanded",abre?"true":"false"); el.querySelector(".fl").textContent=abre?"▾":"▸";
-  el.closest("tbody").querySelectorAll("tr.fila").forEach(tr=>{ if(tr.dataset.g===gk) tr.classList.toggle("oculta",!abre); }); return; }
+  el.closest("tbody").querySelectorAll("tr.fila,tr.cols").forEach(tr=>{ if(tr.dataset.g===gk) tr.classList.toggle("oculta",!abre); }); return; }
  if(acc==="gruposTodos"){ const abre=el.dataset.modo==="abrir", caja=el.closest(".tanda"); if(caja) caja.querySelectorAll(".grupo-bt").forEach(bt=>{ if((bt.getAttribute("aria-expanded")==="true")!==abre) accionTablero("grupo",null,null,null,bt); }); return; }
  const b=bDe(bid);
  if(acc==="sesion"){ empezarRevision(el.dataset.con); return; }
@@ -5165,6 +5251,7 @@ function accionTablero(acc,bid,tid,lid,el){
    return; } }
  if(acc==="borrarTanda"){ const tt=b.tandas.find(t=>t.id===tid); if(tt&&tt.lotes.length){ pintarTablero(); avisar("No se borró: esa tanda ya tiene "+(tt.lotes.length===1?"un lote":tt.lotes.length+" lotes")+", que dio de alta otra computadora hace un momento.",true); return; } b.tandas=b.tandas.filter(t=>t.id!==tid); guardar(); pintarTablero(); }
  if(acc==="lotes") panelLotes(b,b.tandas.find(t=>t.id===tid));
+ if(acc==="bajarTodas"){ if(b) bajarTodas(b); return; }
  if(acc==="caratulas"){ const tt=b.tandas.find(t=>t.id===tid); if(tt) imprimirCaratulas(sinCaratula(tt.lotes.map(l=>({b,t:tt,l})))); pintarTablero(); return; }
  if(acc==="borrar"){
   /* El tablero puede estar viejo respecto de lo que llegó de otra computadora: se mira de nuevo
@@ -7062,6 +7149,43 @@ function docxDe(runs){
 /* Descargar el Word es para imprimir: antes se dice si no es la que aprobó la escribana, y si
    está revisada queda una copia con fecha en la carpeta del lote. */
 function descargarWord(b,t,l){ verificarAntesDeImprimir(b,t,l,"Descargarla",()=>{ if(descargarWordYa(b,t,l,!["revisada","firmada","inscripta"].includes(l.estado))&&l.estado==="revisada"){ anotarImpresa(b,t,l); guardarCopiaEnR(b,t,l,"impresa").then(x=>avisoCopia(x,"Descargado.")); } }); }
+/* Todas las escrituras del barrio en un .zip (Baltasar, 15/12/2026: «¿está la posibilidad de descargar todas las
+   escrituras de Melo de una?»). Cada Word sale como con «Descargar el Word» del lote; no las marca impresas ni toca el R:.
+   Las que no están revisadas llevan «BORRADOR» en el nombre. */
+function zipBinario(archivos){
+ const enc=new TextEncoder(), partes=[], cen=[]; let off=0;
+ for(const {nombre,dat} of archivos){
+  const nom=enc.encode(nombre), c=crc32(dat);
+  const lh=new DataView(new ArrayBuffer(30)); lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(12,0x21,true);
+  lh.setUint32(14,c,true); lh.setUint32(18,dat.length,true); lh.setUint32(22,dat.length,true); lh.setUint16(26,nom.length,true);
+  partes.push(new Uint8Array(lh.buffer),nom,dat);
+  const cd=new DataView(new ArrayBuffer(46)); cd.setUint32(0,0x02014b50,true); cd.setUint16(4,20,true); cd.setUint16(6,20,true); cd.setUint16(8,0x0800,true); cd.setUint16(14,0x21,true);
+  cd.setUint32(16,c,true); cd.setUint32(20,dat.length,true); cd.setUint32(24,dat.length,true); cd.setUint16(28,nom.length,true); cd.setUint32(42,off,true);
+  cen.push(new Uint8Array(cd.buffer),nom); off+=30+nom.length+dat.length;
+ }
+ let cl=0; cen.forEach(x=>cl+=x.length);
+ const eo=new DataView(new ArrayBuffer(22)); eo.setUint32(0,0x06054b50,true); eo.setUint16(8,archivos.length,true); eo.setUint16(10,archivos.length,true); eo.setUint32(12,cl,true); eo.setUint32(16,off,true);
+ return new Blob([...partes,...cen,new Uint8Array(eo.buffer)],{type:"application/zip"});
+}
+function bajarTodas(b){
+ const archivos=[], mal=[], usados=new Set();
+ for(const t of b.tandas||[]) for(const l of ordenLotes(t.lotes||[])){
+  try{
+   const {runs,noEsta}=runsDelLote(b,t,l);
+   if(noEsta){ mal.push(loteCorto(l)+" (el texto firmado no está en esta computadora)"); continue; }
+   const listo=["revisada","firmada","inscripta"].includes(l.estado);
+   const n=((listo?"":"BORRADOR - ")+"Mza "+(l.mza||"")+" Lote "+(l.lote||"")+" - "+nombreLote(l)).replace(/[\\/:*?"<>|]/g,"-").slice(0,150);
+   let k=n, i=2; while(usados.has(k)) k=n+" ("+(i++)+")"; usados.add(k);
+   archivos.push({nombre:k+".docx",dat:docxDe(runs)});
+  }catch(e){ mal.push(loteCorto(l)+" ("+e.message+")"); }
+ }
+ if(!archivos.length){ avisar("No salió ninguna escritura"+(mal.length?": "+mal.join("; "):"")+".",true); return; }
+ const a=document.createElement("a"); a.href=URL.createObjectURL(zipBinario(archivos));
+ a.download=("Escrituras "+b.nombre+" - "+hoy().replace(/\//g,"-")).replace(/[\\/:*?"<>|]/g,"-")+".zip";
+ document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },3000);
+ const bor=archivos.filter(x=>x.nombre.startsWith("BORRADOR")).length;
+ avisar("Bajé "+archivos.length+" escritura"+(archivos.length===1?"":"s")+" en un .zip"+(bor?" ("+bor+" como BORRADOR: no están revisadas)":"")+"."+(mal.length?" No salieron: "+mal.join("; ")+".":""),!!mal.length);
+}
 function descargarWordYa(b,t,l,borrador){
  try{
   const {runs,noEsta}=runsDelLote(b,t,l);
@@ -9004,6 +9128,6 @@ window.SOCIALES={DB,armarRuns,ctxDe,fundir,plantillaModelo,detectar,marcar,texto
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 10/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 20/12/2026</p>
 </body>
 </html>
