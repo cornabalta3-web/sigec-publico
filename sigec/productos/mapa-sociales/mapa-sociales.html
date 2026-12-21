@@ -287,8 +287,11 @@ path.par.elegido{stroke:var(--fg);stroke-width:3}
 <script>
 "use strict";
 /* ════════════ Qué es esto ════════════
-   El mapa no tiene datos propios: lee los lotes de escrituras-sociales (sigec_sociales_v2, que
-   escrituras-sociales mantiene al día juntando la carpeta del R:) y les agrega sólo el punto.
+   El mapa no tiene datos propios: lee los lotes de escrituras-sociales y les agrega sólo el punto. Desde la mudanza
+   de escrituras-sociales los lee del resumen que ella deja en sigec_sociales_resumen (los datos pasaron a su
+   IndexedDB); si no está, de sigec_sociales_v2, como antes. El resumen es un contrato escrito en el NOTAS de las dos
+   herramientas (01/12/2026, formato 1): el mapa no sabe cómo se guarda un lote por dentro. deResumen lo pasa a la
+   forma de siempre (barrios, tandas, lotes) y el resto del mapa no cambia.
    Los puntos viven aparte, en sigec_mapa_sociales: así el mapa nunca escribe sobre los datos de
    otra herramienta. A Catastro (IDECOR) se le manda sólo la nomenclatura: nunca nombres ni DNI. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -313,7 +316,7 @@ function forma(e,t){
 const estadoDe=l=>l.estado==="inscripta"?"n":(l.estado==="firmada"?"f":"p");
 
 /* ════════════ Los lotes, de escrituras-sociales ════════════ */
-const LLAVE_SOC="sigec_sociales_v2", LLAVE_PTS="sigec_mapa_sociales";
+const LLAVE_SOC="sigec_sociales_v2", LLAVE_RES="sigec_sociales_resumen", LLAVE_PTS="sigec_mapa_sociales";
 const ES_EJEMPLO_SOC=b=>!!b&&(b.id==="villa-los-robles"||!!b.ejemplo);
 let EJEMPLO=false;            // con datos inventados: no se guarda nada
 let BARRIOS=[], LOTES=[];     // armados en leer()
@@ -339,10 +342,12 @@ function nomenDe(l){
 }
 /* Los adjudicatarios, como en la minuta: nombre y APELLIDO; «A y B», «A; B y C» (Baltasar, 13/11/2026:
    «poné también el nombre de los adjudicatarios»). */
+/* Cada adjudicatario: del resumen llega ya escrito, «Nombre APELLIDO»; de lo de antes, con nombre y apellido. */
+const nombreAdj=a=>typeof a==="string"?a.trim():(a?[String(a.nombre||"").trim(),String(a.apellido||"").trim().toLocaleUpperCase("es-AR")].filter(Boolean).join(" "):"");
 function adjDe(l){
-  /* hasta el 21/11/2026 el celular no mostraba nombres; Baltasar: «mostralo». Los datos llegan cifrados y
-     sólo los abre quien tiene la clave del equipo. */
-  const ns=(l.adj||[]).map(a=>[String(a.nombre||"").trim(),String(a.apellido||"").trim().toLocaleUpperCase("es-AR")].filter(Boolean).join(" ")).filter(Boolean);
+  /* hasta el 21/11/2026 el celular no mostraba nombres; Baltasar: «mostralo». Desde el 01/12/2026 es regla (respuesta
+     15: «siempre se muestran los nombres»). Los datos llegan cifrados y sólo los abre quien tiene la clave del equipo. */
+  const ns=(l.adj||[]).map(nombreAdj).filter(Boolean);
   if(ns.length<2) return ns[0]||"";
   return ns.slice(0,-1).join(ns.length>2?"; ":", ")+" y "+ns[ns.length-1];
 }
@@ -363,9 +368,9 @@ function armar(db){
         const e=estadoDe(l);
         const L={id:l.id,B,T,l:String(l.lote||"").trim()||"?",m:String(l.mza||"").trim()||"?",e,
           firma:(l.firmada&&l.firmada.fecha)||(e!=="p"?T.fecha:"")||"",
-          nomen:nomenDe(l),nomenTxt:String(l.nomen||"").trim(),cuenta:l.cuenta||"",adj:adjDe(l),nAdj:(l.adj||[]).filter(a=>(a.nombre||a.apellido)).length,
-          adjUno:(l.adj||[]).map(a=>[String(a.nombre||"").trim(),String(a.apellido||"").trim().toLocaleUpperCase("es-AR")].filter(Boolean).join(" ")).filter(Boolean),
-          cantAdj:Math.max(1,(l.adj||[]).filter(a=>a&&(a.nombre||a.apellido||a.dni)).length||(l.adj||[]).length)};
+          nomen:nomenDe(l),nomenTxt:String(l.nomen||"").trim(),cuenta:l.cuenta||"",adj:adjDe(l),nAdj:(l.adj||[]).map(nombreAdj).filter(Boolean).length,
+          adjUno:(l.adj||[]).map(nombreAdj).filter(Boolean),
+          cantAdj:Math.max(1,(l.adj||[]).filter(a=>typeof a==="string"?a.trim():a&&(a.nombre||a.apellido||a.dni)).length||(l.adj||[]).length)};
         T.lotes.push(L); LOTES.push(L);
       }
       B.tandas.push(T);
@@ -375,9 +380,17 @@ function armar(db){
   const num=s=>{const x=parseInt(s,10);return isNaN(x)?1e9:x;};
   LOTES.sort((a,b)=>a.B.n.localeCompare(b.B.n)||num(a.m)-num(b.m)||num(a.l)-num(b.l));
 }
+/* El resumen de escrituras-sociales (el contrato, formato 1: ver el NOTAS), en la forma de siempre: cada barrio con
+   datos y tandas, y cada tanda con sus lotes. Un formato que este mapa no conoce no se lee (null): sigue con lo de antes. */
+function deResumen(r){
+  if(!r||typeof r!=="object"||r.formato!==1||!Array.isArray(r.barrios)) return null;
+  return {borrados:r.borrados||{},barrios:r.barrios.filter(b=>b&&b.id).map(b=>{
+    const ls=Array.isArray(b.lotes)?b.lotes:[];
+    return {id:b.id,nombre:b.nombre||"",mod:b.mod||0,terminado:!!b.terminado,datos:{localidad:b.localidad||"",departamento:b.departamento||"",expedienteMadre:b.expedienteMadre||""},
+      tandas:(b.tandas||[]).map(t=>Object.assign({},t,{lotes:ls.filter(l=>l&&l.tanda===t.id)}))}; })}; }
 function leer(){
   let db=null;
-  if(EJEMPLO) db=EJ.db; else if(WEB) db=NUBE_DB; else { try{ db=JSON.parse(lsLeer(LLAVE_SOC)||"null"); }catch(e){} }
+  if(EJEMPLO) db=EJ.db; else if(WEB) db=NUBE_DB; else { try{ db=deResumen(JSON.parse(lsLeer(LLAVE_RES)||"null")); }catch(e){} if(!db||!Array.isArray(db.barrios)){ db=null; try{ db=JSON.parse(lsLeer(LLAVE_SOC)||"null"); }catch(e){} } }
   armar(db); LEIDO=Date.now();
 }
 
@@ -565,17 +578,25 @@ async function probarCatastro(btn){
    La Escribana General quiere ver el mapa en su celular; Baltasar: «Si hacelo». El código se publica en GitHub
    Pages (fuera del menú, como el cotejo) y los datos siguen cifrados, en el mismo repositorio privado que usa
    escrituras-sociales para el puente con casa (escrituras-sociales-datos):
-   - compartido/sigec/<computadora>.txt: lo de cada computadora, cifrado (lo escribe escrituras-sociales). El mapa
-     los lee todos, los descifra en el teléfono y los junta: de cada barrio, tanda y lote, la versión más nueva.
+   - compartido/sigec/v3/<computadora>.txt: lo de cada computadora, cifrado (lo escribe escrituras-sociales; hasta la
+     mudanza del 30/11/2026, compartido/sigec/). El mapa los lee todos, los descifra en el teléfono y los junta: de cada
+     barrio, tanda y lote, la versión más nueva. De cada archivo usa el resumen (el contrato del NOTAS), si lo trae.
    - mapa/puntos.txt: los puntos del mapa (de Catastro y marcados a mano), cifrados con la misma llave. Lo escribe
      el mapa de la oficina, si la computadora tiene la llave de GitHub (la de escrituras-sociales, o una pegada acá).
-   Abierto desde GitHub (http/https) el mapa es SÓLO PARA MIRAR: no escribe nada en GitHub, no muestra «Marcar a
-   mano» ni «Mover el punto», y no muestra ningún nombre (ni en el globo ni en la lista). Lo descifrado queda sólo
+   Abierto desde GitHub (http/https) el mapa es SÓLO PARA MIRAR: no escribe nada en GitHub y no muestra «Marcar a
+   mano» ni «Mover el punto». Los nombres sí (desde el 21/11/2026; respuesta 15 del 30/11). Lo descifrado queda sólo
    en la memoria de la página; en el teléfono se guardan la llave de GitHub y la llave de los datos, no la clave. */
 const WEB=/^https?:$/.test(location.protocol);
 const SOLO_VER=WEB;
-const NUBE_REPO="cornabalta3-web/escrituras-sociales-datos", NUBE_API="https://api.github.com";
-const NUBE_LOTES="compartido/sigec", NUBE_PTS_DIR="mapa", NUBE_PTS="mapa/puntos.txt";
+/* El repositorio de los datos es un dato, no código (30/11/2026, como en escrituras-sociales): el de la llave de esta
+   computadora (cfg.repo), si no el del registro compartido (sigec_personas, que escribe escrituras-sociales: lo último
+   que eligió la oficina), y si no, el de hoy. Al entrar se puede escribir otro. */
+const NUBE_REPO_HOY="cornabalta3-web/escrituras-sociales-datos", NUBE_API="https://api.github.com";
+const repoOk=r=>typeof r==="string"&&/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r.trim());
+function repoComun(){ try{ const p=JSON.parse(localStorage.getItem("sigec_personas")||"null"); if(p&&p.nube&&repoOk(p.nube.repo)) return p.nube.repo.trim(); }catch(e){} return NUBE_REPO_HOY; }
+const repoDe=cfg=>cfg&&repoOk(cfg.repo)?cfg.repo.trim():NUBE_REPO_HOY;
+let NUBE_REPO=NUBE_REPO_HOY; /* el último pedido, para los mensajes */
+const NUBE_LOTES="compartido/sigec/v3", NUBE_LOTES_ANTES="compartido/sigec", NUBE_PTS_DIR="mapa", NUBE_PTS="mapa/puntos.txt";
 const APP_SOC="sigec-sociales-nube", APP_PTS="sigec-mapa-sociales", LLAVE_NUBE="sigec_mapa_nube";
 let NUBE_DB=null, NUBE_MEM=null;
 const NUBE={estado:"",error:"",leido:0,compus:0,ultimo:0,subido:0,soloLeer:false,ocupado:false,t:null,reloj:null,form:false,malos:0};
@@ -607,6 +628,7 @@ let LLAVE_MEM=null; async function llaveCfg(cfg){ if(!LLAVE_MEM||LLAVE_MEM.k!==c
 
 async function gh(cfg,metodo,ruta,cuerpo){
  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),45000);
+ NUBE_REPO=repoDe(cfg);
  try{ return await fetch(NUBE_API+"/repos/"+NUBE_REPO+ruta,{method:metodo,cache:"no-store",signal:ctl.signal,
    headers:Object.assign({Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json"},cuerpo?{"Content-Type":"application/json"}:{}),
    body:cuerpo?JSON.stringify(cuerpo):undefined}); }
@@ -632,8 +654,8 @@ async function leerBlob(cfg,sha,app){
 
 /* Entrar: la llave de GitHub y la clave del equipo, una vez por teléfono o computadora. La clave se prueba contra
    clave.json (la sal y una prueba cifrada que dejó escrituras-sociales). No se escribe nada en GitHub. */
-async function conectar(token,clave){
- const c0={token};
+async function conectar(token,clave,repo){
+ repo=repoOk(repo)?repo.trim():repoComun(); const c0={token,repo};
  const r=await gh(c0,"GET",""); if(!r.ok) throw await fallo(r);
  let j={}; try{ j=await r.json(); }catch(e){}
  if(j.private!==true) throw nErr("el repositorio "+NUBE_REPO+" no es privado, y tiene que serlo: ahí van los datos de las escrituras.");
@@ -645,7 +667,7 @@ async function conectar(token,clave){
  const vueltas=Number.isInteger(c.vueltas)&&c.vueltas>=100000&&c.vueltas<=5e6?c.vueltas:310000;
  const l=await llaveDe(clave,deB64(c.sal),vueltas); let ok=false; try{ ok=await descifrarCon(c.prueba,l)==="sigec-sociales-nube"; }catch(e){}
  if(!ok) throw nErr("la clave del equipo no es ésa: es la misma que se usa en escrituras-sociales para GitHub.","clave");
- const cfg={token,k:await llaveTexto(l),sal:c.sal,vueltas,repo:NUBE_REPO,desde:Date.now()};
+ const cfg={token,k:await llaveTexto(l),sal:c.sal,vueltas,repo,desde:Date.now()};
  NUBE_MEM=null; if(!lsPoner(LLAVE_NUBE,JSON.stringify(cfg))) NUBE_MEM=cfg;   // ventana privada: vale mientras esté abierta
  LLAVE_MEM=null; NUBE.soloLeer=false; NUBE.error=""; NUBE.malos=0;
  return cfg; }
@@ -670,11 +692,13 @@ function juntarArchivos(ds){
  barrios.sort((a,b)=>String(a.nombre||"").localeCompare(String(b.nombre||"")));
  return {barrios}; }
 async function leerLotesNube(cfg){
- const xs=(await listar(cfg,NUBE_LOTES)).filter(x=>/^sigec-sociales-.*\.txt$/.test(x.name));
+ const es=x=>/^sigec-sociales-.*\.txt$/.test(x.name);
+ let xs=(await listar(cfg,NUBE_LOTES)).filter(es);
+ if(!xs.length) xs=(await listar(cfg,NUBE_LOTES_ANTES)).filter(es);
  const ds=[]; let malos=0, ultimo=0, err=null;
  for(const x of xs){
   try{ const {txt,env}=await leerBlob(cfg,x.sha,APP_SOC); const d=JSON.parse(txt);
-   if(!d||d.app!=="sigec-sociales") continue; ds.push(d);
+   if(!d||d.app!=="sigec-sociales") continue; ds.push(deResumen(d.resumen)||d);
    const m=/-(\d{10,})\.(?:txt|json)$/.exec(String(env.nombre||"")); if(m) ultimo=Math.max(ultimo,+m[1]); }
   catch(e){ if(e&&e.c==="llave") throw e; malos++; err=e; } }
  if(!ds.length&&err) throw err;
@@ -725,17 +749,19 @@ function formNube(){
  return `<form class="fnube" id="fNube" autocomplete="off">
   <label>Llave de GitHub<input id="nTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
   <label>Clave del equipo<input id="nCla" type="password" autocomplete="current-password"></label>
+  <label>Repositorio de los datos<input id="nRepo" type="text" autocomplete="off" spellcheck="false" value="${esc(repoComun())}"></label>
   <span class="acc"><button class="bt pri" type="submit" id="nEntrar">Entrar</button>${WEB?`<button class="bt" type="button" id="bVerEj">Ver un ejemplo</button>`:`<button class="bt" type="button" id="nCancelar">Cancelar</button>`}<span class="err" id="nErr"></span></span>
  </form>`; }
 function atarForm(){
  const f=$("#fNube"); if(!f) return;
  f.onsubmit=async e=>{ e.preventDefault();
-  const tk=$("#nTok").value.trim().replace(/^Bearer\s+/i,""), cl=$("#nCla").value;
+  const tk=$("#nTok").value.trim().replace(/^Bearer\s+/i,""), cl=$("#nCla").value, rp=$("#nRepo").value.trim();
+  if(!repoOk(rp)) return $("#nErr").textContent="El repositorio se escribe «cuenta/nombre», como en la dirección de GitHub.";
   if(!tk) return $("#nErr").textContent="Pegá la llave de GitHub.";
   if(!/^(github_pat_|gh[pousr]_)/.test(tk)) return $("#nErr").textContent="Eso no parece una llave de GitHub: empieza con «github_pat_».";
   if(!cl) return $("#nErr").textContent="Escribí la clave del equipo.";
   const b=$("#nEntrar"); b.disabled=true; b.textContent="Entrando…"; $("#nErr").textContent="";
-  try{ await conectar(tk,cl); NUBE.form=false; NUBE.leido=0; await sincNube(); relojNube(); }
+  try{ await conectar(tk,cl,rp); NUBE.form=false; NUBE.leido=0; await sincNube(); relojNube(); }
   catch(err){ $("#nErr").textContent="No entró: "+String((err&&err.message)||err); b.disabled=false; b.textContent="Entrar"; } };
  const c=$("#nCancelar"); if(c) c.onclick=()=>{ NUBE.form=false; pintarNube(); };
  const v=$("#bVerEj"); if(v) v.onclick=()=>{ EJEMPLO=true; arrancar(); };
@@ -1053,7 +1079,7 @@ document.addEventListener("click",e=>{
 });
 $("#bRecargar").onclick=()=>{ if(nubeCfg()&&!EJEMPLO){ sincNube(); if(WEB) return; } leer(); cargarPts(); pintarTodo(); ayuda("Leídos de nuevo los lotes de escrituras-sociales."); preguntarPendientes(false); };
 /* escrituras-sociales abierto en otra pestaña: lo que cambia allá aparece acá solo */
-window.addEventListener("storage",e=>{ if(EJEMPLO||WEB) return; if(e.key===LLAVE_SOC){ leer(); pintarTodo(); preguntarPendientes(false); } else if(e.key===LLAVE_PTS){ cargarPts(); pintarTodo(); } });
+window.addEventListener("storage",e=>{ if(EJEMPLO||WEB) return; if(e.key===LLAVE_SOC||e.key===LLAVE_RES){ leer(); pintarTodo(); preguntarPendientes(false); } else if(e.key===LLAVE_PTS){ cargarPts(); pintarTodo(); } });
 
 /* ════════════ El ejemplo, inventado ════════════
    Para ver la herramienta en una computadora sin lotes cargados. Barrios, nomenclaturas y
@@ -1172,6 +1198,6 @@ function arrancar(){
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 21/11/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 01/12/2026</p>
 </body>
 </html>
