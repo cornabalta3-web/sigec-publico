@@ -7469,7 +7469,7 @@ function pasoDe(b,t,l){
   if(paso==="impresa"&&impresaDistinta(b,t,l)) naranja("Reimprimir: lo impreso el "+l.impresa.fecha+" no es lo que hay ahora","reimprimir");
   const nd=despuesDe(l).filter(x=>!x.vuelto).length; if(nd) detalle="cambiado después del control ("+nd+")";
   /* la fecha pasada y la impresa para otro día: abajo, con las demás reglas de fecha */
- }else if(paso==="firmada"){ et="ok"; palabra=etiqueta="Firmada"+(l.firmada&&l.firmada.fecha?" el "+l.firmada.fecha:""); detalle="para ingresar al Registro";
+ }else if(paso==="firmada"){ et="ok"; palabra=etiqueta="Firmada"+(l.firmada&&l.firmada.fecha?" el "+l.firmada.fecha:""); detalle=(l.firmada&&l.firmada.sinControl?"sin el control en el sistema · ":"")+"para ingresar al Registro";
   if(l.firmada&&sinNroEn(l.firmada.runs)) naranja("Lo firmado quedó sin el número de la escritura: «Completar el número…», en el lote","falta el número"); }
  else if(paso==="inscripta"){ et="ok"; palabra=etiqueta="Inscripta"+(partes(l.inscripta)?" el "+l.inscripta:"");
   /* inscripta también: lo guardado sin el número sigue sin él (arreglo de la revisión del 30/11/2026: antes la marca se iba) */
@@ -7774,6 +7774,8 @@ function bloqueBarrio(b){
   +'<button type="button" class="ch" data-mas-b="'+b.id+'" aria-expanded="false"'+(b.base.runs.length||b.tandas.length||barrioBorrable(b)?"":" hidden")+'>Más ▾</button><span class="mas-b" hidden>'
   +(b.base.runs.length?'<button type="button" class="ch" data-acc="base" data-b="'+b.id+'">Cambiar la minuta base</button>':"")
   +(b.tandas.length?'<button type="button" class="ch" data-acc="tanda" data-b="'+b.id+'">+ Tanda</button>':"")
+  /* «Marcar firmadas…» también acá (Baltasar, 21/12/2026: «tiene que estar la opción … en más en el barrio») */
+  +b.tandas.filter(t=>t.lotes.some(sinFirmar)).map(t=>'<button type="button" class="ch" data-acc="firmarTanda" data-b="'+b.id+'" data-t="'+t.id+'">Marcar firmadas'+(b.tandas.length>1&&t.resolucion?" · Res. "+esc(t.resolucion):"")+'…</button>').join("")
   +(n&&b.base.runs.length?'<button type="button" class="ch" data-acc="bajarTodas" data-b="'+b.id+'" title="Un .zip con el Word de cada escritura del barrio, como «Descargar el Word». No las marca impresas">Bajar todas</button>':'')
   +(barrioBorrable(b)?'<button type="button" class="ch borrar" data-acc="borrar" data-b="'+b.id+'">Borrar el barrio…</button>':'')+'</span></span></div>'
   +'<div class="bc">'+(!b.base.runs.length||pend||faltanBarrio.length||pisadosDe(b).length?'<p class="dato">'+dato+'</p>':"")
@@ -7871,7 +7873,7 @@ function bloqueTanda(b,t){
   +(tandaPasada(t)?'<span class="rojo tanda-pasada">'+(tandaPasada(t)===1?"1 lote":tandaPasada(t)+" lotes")+' de la tanda del '+esc(t.fechaFirma)+' sin firmar: ponerles su fecha</span>':"")
   +faltaF+'</div>'+edicion;
  /* debajo del recuadro, quién revisa a la izquierda y las herramientas de la tanda a la derecha (mockup «orientación», L1) */
- const nFirm=partes(ff)&&isoDe(ff)<=isoDe(hoy())?firmablesDe(t).length:0;
+ const nFirm=partes(ff)&&isoDe(ff)<=isoDe(hoy())?t.lotes.filter(sinFirmar).length:0;
  const der='<span class="der">'+(nFirm?'<button type="button" class="p firmar-t" data-acc="firmarTanda" data-b="'+b.id+'" data-t="'+t.id+'" title="El día de la firma: quiénes firmaron, y se marcan firmadas de una vez">Marcar firmadas ('+nFirm+')…</button>':"")+(t.lotes.length?'<button type="button" class="ch" data-acc="controlImprimir" data-b="'+b.id+'" data-t="'+t.id+'" title="Revisa todas las escrituras de la tanda: la fecha, el notarial, la principal, lo que falta y lo que sale repetido">Revisar antes de imprimir</button>':"")
   +(nCar?'<button type="button" class="ch" data-acc="caratulas" data-b="'+b.id+'" data-t="'+t.id+'" title="Las de los lotes de esta tanda que todavía no la tienen, una por hoja">Imprimir '+(nCar===1?"la carátula":nCar+" carátulas")+'</button>':"")
   +'<button type="button" class="ch" data-acc="lotes" data-b="'+b.id+'" data-t="'+t.id+'">+ Lotes</button>'
@@ -7962,13 +7964,14 @@ function filasPorEscribana(b,xs,fila,gk,pl){
 }
 /* «Abrir» y «⋯» en cada expediente (Baltasar, 21/12/2026: «las opciones que pueden estar en cada uno de los expedientes,
    con tres puntitos, y a la izquierda la palabra Abrir, que te dé ganas de apretarla»). En «⋯»: la carátula, cambiar la
-   escribana y pasársela a otra persona. Cambiar quién la lleva o con qué escribana sigue siendo de quien reparte
-   (`puedeDesignar`): a los demás no se les ofrece */
+   escribana y pasársela a otra persona. Con qué escribana sigue siendo de quien reparte (`puedeDesignar`); pasársela a
+   otra persona, de cualquiera, como desde la carátula (Baltasar, 21/12/2026: «no puedo ver la opción de pasar a
+   alguien»), y queda anotado quién la pasó (l.pasada) */
 function accionesFila(b,t,l,designa){
  const d='data-b="'+b.id+'" data-l="'+l.id+'"', otra=cargoDe(l)==="Sustituta"?"General":"Sustituta";
  const fija=(l.estado==="firmada"||l.estado==="inscripta")&&!ADMIN();
  const items=['<button type="button" role="menuitem" data-acc="carat1" '+d+'>Imprimir la carátula</button>','<button type="button" role="menuitem" data-acc="documental" '+d+'>Documentación</button>']
-  .concat(designa?['<button type="button" role="menuitem" data-acc="pasarA" '+d+'>Pasársela a otra persona…</button>']:[])
+  .concat(['<button type="button" role="menuitem" data-acc="pasarA" '+d+'>Pasársela a otra persona…</button>'])
   .concat(designa&&!fija?['<button type="button" role="menuitem" data-acc="cambiarEsc" '+d+'>Pasarla a la '+esc(CARGO_TXT[otra])+'</button>']:[]);
  return '<span class="fila-acc"><button type="button" class="abrir-bt" data-acc="lote" '+d+'>Abrir</button>'
   +'<button type="button" class="tres-bt" data-fmenu aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de '+esc(nombreLote(l))+'" title="Más opciones">⋯</button>'
@@ -8149,10 +8152,10 @@ function accionTablero(acc,bid,tid,lid,el){
  if(acc==="documental"){ cerrarMenusFila(); const bb=bDe(bid), u=bb&&ubicar(bb,lid); if(u) verDocumental(bb,u.t,u.l); return; }
  if(acc==="cambiarEsc"&&puedeDesignar()){ cerrarMenusFila(); const bb=bDe(bid), u=bb&&ubicar(bb,lid); if(!u) return; const nueva=cargoDe(u.l)==="Sustituta"?"General":"Sustituta";
   cambiarEscribana(u.l,nueva,()=>{ pintarTablero(); avisar(nombreLote(u.l)+": ahora la revisa la "+CARGO_TXT[cargoDe(u.l)]+"."); }); return; }
- if(acc==="pasarA"&&puedeDesignar()){ cerrarMenusFila(); const bb=bDe(bid), u=bb&&ubicar(bb,lid); if(!u) return; const l=u.l;
+ if(acc==="pasarA"){ cerrarMenusFila(); const bb=bDe(bid), u=bb&&ubicar(bb,lid); if(!u) return; const l=u.l;
   preguntar("<b>Pasársela a otra persona</b><br>"+esc(nombreLote(l))+" · "+esc(loteCorto(l))+(String(l.responsable||"").trim()?"<br>Hoy la lleva "+esc(l.responsable)+".":""),"Pasársela",()=>{
    const i=$("#dlgResp"), v=i?i.value.trim():""; if(!v){ if(i){ i.focus(); i.classList.add("mal"); } return false; }
-   l.responsable=v; guardar(); pintarTablero(); avisar(nombreLote(l)+": ahora la lleva "+v+"."); },
+   l.pasada={de:String(l.responsable||""),a:v,quien:quienSoy(),fecha:hoy(),t:Date.now()}; l.responsable=v; guardar(); pintarTablero(); avisar(nombreLote(l)+": ahora la lleva "+v+"."); },
    '<label for="dlgResp">¿Quién la lleva ahora?</label><input class="inp" id="dlgResp" list="dlResp" autocomplete="off" placeholder="apellido">');
   const i=$("#dlgResp"); if(i){ i.focus(); i.onkeydown=e=>{ if(e.key==="Enter") $("#dlgSi").click(); }; } return; }
  if(acc==="tanda"){ b.tandas.push({id:"t"+Date.now().toString(36),resolucion:"",fechaFirma:"",lotes:[]}); guardar(); pintarTablero(); }
@@ -12648,32 +12651,61 @@ function marcarFirmada(b,t,l,op){
    esa escritura se marca de a una, desde su lote, y la ventanita dice por qué. El que no firmó queda como estaba, y el
    tablero le pide su fecha (tandaPasada). */
 function firmablesDe(t){ return ordenLotes(t.lotes).filter(l=>{ const de=pasoLote(l); return !!(TRANSICIONES[de]&&TRANSICIONES[de].firmada); }); }
-function trabaFirmaTanda(b,t,l,fFirma){
+/* controlada o impresa: el camino de siempre. Lo demás (en confección, en control, pendiente) se puede marcar firmado
+   igual desde la firma en tanda, y queda anotado «sin el control en el sistema» (Baltasar, 21/12/2026, Melo: «cualquiera,
+   anotado»). De a una, desde el lote, sigue pidiendo el control */
+function sinFirmar(l){ return !!l&&l.estado!=="firmada"&&l.estado!=="inscripta"; }
+function conControl(l){ const de=pasoLote(l); return !!(TRANSICIONES[de]&&TRANSICIONES[de].firmada); }
+function trabaFirmaTanda(b,t,l,fFirma,op){
+ op=op||{}; const ctl=conControl(l);
  if(estadoDe(l).choque) return "hay dos cosas a la vez en su trámite";
  if(principalNoFirmo(t)===l) return "es la principal y no se firmó con la tanda: la marca la escribana, con su clave";
  if(fechaPropiaDistinta(t,l)) return "tiene su propia fecha de firma ("+fechaPropiaDistinta(t,l)+")";
- if(nroRepetidoDe(b,t,l).length) return "su número está repetido";
+ if(!op.sinNros&&nroRepetidoDe(b,t,l).length) return "su número está repetido";
  const imp=impresaMarcada(l)&&Array.isArray(l.impresa.runs)&&l.impresa.runs.length?l.impresa:null, distinta=!!imp&&impresaDistinta(b,t,l);
  if(inhibicionDe(b,t,l)) return "el notarial informa una inhibición";
+ if(!ctl) return "";
  if(!distinta){ const fl=faltasAlImprimir(b,t,l); if(fl.graves.length) return "le falta: "+fl.graves.map(f=>f.que).join("; ");
   if(!revisionVale(b,t,l)) return "cambió después del control"; }
- const pn=nrosQuePide(t,l); if(pn.propio) return "es la principal y no tiene su número"; if(pn.principal) return "la principal no tiene su número";
+ if(!op.sinNros){ const pn=nrosQuePide(t,l); if(pn.propio) return "es la principal y no tiene su número"; if(pn.principal) return "la principal no tiene su número"; }
  const nt=notarialTarde(t,fFirma?Object.assign({},l,{fechaActo:fFirma}):l); if(nt) return "el notarial: "+nt;
  return "";
 }
+/* El listado de la firma, pegado (21/12/2026, Melo): un renglón por escritura, «Esc. 146 GIAGANTE, Gastón Lujan - …».
+   De cada renglón, el número y los adjudicatarios (APELLIDO, Nombre, unidos con «y»); lo que va después de « - » no
+   cuenta. Cada renglón busca su lote por los apellidos y el primer nombre de todos los que nombra. */
+function leerListadoFirma(txt){
+ return String(txt||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(linea=>{
+  const m=linea.match(/^(?:esc(?:ritura)?\.?\s*)?(?:n(?:ro|°|º)?\.?\s*)?(\d{1,5})\s*[-–:.)]?\s+(.+)$/i); if(!m) return {linea};
+  const ps=m[2].replace(/\s+[-–]\s+.*$/,"").split(/\s+y\s+(?=[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ' ]*,)/).map(p=>{ const k=p.indexOf(","); if(k<0) return null;
+   return {ap:normN(p.slice(0,k)),n1:normN(p.slice(k+1)).split(" ")[0]||""}; }).filter(p=>p&&p.ap);
+  return ps.length?{linea,nro:String(+m[1]),ps}:{linea}; });
+}
+function loteDelRenglon(r,ls){
+ const es=(p,a)=>{ const ap=normN(a.apellido), ns=normN(a.nombre).split(" ");
+  return !!ap&&(ap===p.ap||(" "+ap+" ").includes(" "+p.ap+" ")||(" "+p.ap+" ").includes(" "+ap+" "))&&(!p.n1||ns.includes(p.n1)); };
+ const xs=ls.filter(l=>{ const a=(l.adj||[]).filter(esObjPlano); return a.length&&r.ps.every(p=>a.some(x=>es(p,x))); });
+ if(xs.length<2) return xs[0]||null;
+ const ig=xs.filter(l=>(l.adj||[]).filter(esObjPlano).length===r.ps.length); return ig.length===1?ig[0]:null;
+}
 function firmarTanda(b,t){
- const xs=firmablesDe(t), ff=String(t.fechaFirma||"").trim();
- if(!xs.length){ avisar("No hay escrituras controladas para marcar firmadas en esta tanda."); return; }
- if(!partes(ff)){ avisar("Primero la fecha de firma de la tanda, entera (dd/mm/aaaa).",true); return; }
- const otras=t.lotes.filter(l=>!xs.includes(l)&&l.estado!=="firmada"&&l.estado!=="inscripta");
+ const xs=ordenLotes(t.lotes).filter(sinFirmar), ff=String(t.fechaFirma||"").trim();
+ if(!xs.length){ avisar("En esta tanda no queda ninguna sin firmar."); return; }
+ if(!partes(ff)){ avisar("Primero la fecha de firma de la tanda, entera (dd/mm/aaaa): «Datos de la tanda».",true); return; }
+ if(isoDe(ff)>isoDe(hoy())){ avisar("La firma es el "+ff+": todavía no llegó.",true); return; }
  const pideDia=isoDe(ff)<isoDe(hoy()), pl=t.lotes.find(x=>x.id===t.principal);
- const fila=l=>{ const tr=trabaFirmaTanda(b,t,l,"");
-  return '<label class="tilde" style="font-weight:400;align-items:flex-start"><input type="checkbox" data-fl="'+l.id+'"'+(tr?" disabled":" checked")+'> <span><b>'+esc(nombreLote(l))+'</b> · '+esc(loteCorto(l))
+ const fila=l=>{ const tr=trabaFirmaTanda(b,t,l,"",{sinNros:true}), ctl=conControl(l);
+  return '<div style="display:flex;gap:8px;align-items:flex-start;margin:0 0 4px"><label class="tilde" style="font-weight:400;align-items:flex-start;flex:1;margin:0"><input type="checkbox" data-fl="'+l.id+'"'+(tr?" disabled":" checked")+'> <span><b>'+esc(nombreLote(l))+'</b> · '+esc(loteCorto(l))
    +(pl===l?' <span class="principal-et">★ principal</span>':"")+(impresaMarcada(l)?' <span class="hint">impresa</span>':"")
-   +(tr?'<br><span class="hint" style="color:var(--warn)">Se marca de a una, desde su lote: '+esc(tr)+'.</span>':"")+'</span></label>'; };
- const html='<p class="n" style="margin:4px 0 6px"><b>¿Quiénes firmaron?</b> <span class="hint">destildá al que no vino</span></p>'
+   +(ctl?"":' <span class="hint" style="color:var(--warn)">'+esc(PALABRA_PASO[pasoLote(l)]||"")+'</span>')
+   +(tr?'<br><span class="hint" style="color:var(--warn)">Se marca de a una, desde su lote: '+esc(tr)+'.</span>':"")+'</span></label>'
+   +'<input class="inp" data-nro="'+l.id+'" value="'+esc(String(l.nroEscritura||""))+'" inputmode="numeric" autocomplete="off" placeholder="N°" aria-label="Escritura N° de '+esc(nombreLote(l))+'" style="width:76px;flex:none"'+(tr?" disabled":"")+'></div>'; };
+ const html='<details id="dlgListado" style="margin:4px 0 8px"><summary><b>Pegar el listado de la firma</b> <span class="hint">pone los números y tilda sólo las que están</span></summary>'
+  +'<textarea class="inp" id="dlgListTxt" rows="5" style="width:100%;margin-top:6px" placeholder="Esc. 146 APELLIDO, Nombre y APELLIDO, Nombre - …"></textarea>'
+  +'<button type="button" class="ch" id="dlgListLeer" style="margin-top:4px">Poner los números</button><p class="hint" id="dlgListAviso" style="margin:4px 0 0"></p></details>'
+  +'<p class="n" style="margin:4px 0 6px"><b>¿Quiénes firmaron?</b> <span class="hint">destildá al que no vino · a la derecha, el número de la escritura</span></p>'
   +'<div style="max-height:44vh;overflow:auto">'+xs.map(fila).join("")+'</div>'
-  +(otras.length?'<p class="hint" style="margin:8px 0 0">No están controladas, y no se firman: '+otras.map(l=>esc(loteCorto(l))+' ('+esc(PALABRA_PASO[pasoLote(l)]||"")+')').join("; ")+'.</p>':"")
+  +(xs.some(l=>!conControl(l))?'<p class="hint" style="margin:6px 0 0">Las que no están controladas se marcan igual: queda anotado que se firmaron sin el control en el sistema.</p>':"")
   +(pideDia?diaHtml(ff,false,false).replace('id="dlgDiaBox"','id="dlgDiaBox" data-tanda="1"'):"")
   +'<p class="hint" id="dlgAviso" style="margin:6px 0 0"></p>';
  preguntar("<b>La firma del "+esc(ff)+"</b> · "+esc(b.nombre)+(t.resolucion?" · Resolución "+esc(t.resolucion):"")+"<br>Se marcan firmadas, impresas o no, y quedan congeladas: los cambios de la base ya no las tocan.","Marcar firmadas",()=>{
@@ -12681,7 +12713,7 @@ function firmarTanda(b,t){
   const ids=new Set([...document.querySelectorAll('#dialogo [data-fl]:checked')].map(x=>x.dataset.fl));
   const sel=xs.filter(l=>ids.has(l.id)); if(!sel.length) return mal("No tildaste ninguna.");
   /* la principal que no vino: las demás la citan. Frena y decide la escribana (respuesta 20) */
-  if(pl&&xs.includes(pl)&&!ids.has(pl.id)&&!trabaFirmaTanda(b,t,pl,"")) return mal("La principal ("+loteCorto(pl)+") no está tildada, y las demás la citan: lo decide la "+CARGO_TXT[cargoDe(pl)]+". Si no firmó, no marques ninguna hasta que ella diga qué se hace.");
+  if(pl&&xs.includes(pl)&&!ids.has(pl.id)&&!trabaFirmaTanda(b,t,pl,"",{sinNros:true})) return mal("La principal ("+loteCorto(pl)+") no está tildada, y las demás la citan: lo decide la "+CARGO_TXT[cargoDe(pl)]+". Si no firmó, no marques ninguna hasta que ella diga qué se hace.");
   let diaOtro="";
   if(pideDia){ const r=document.querySelector('#dialogo input[name="dlgDia"]:checked');
    if(!r) return mal("Elegí si se firmó el "+ff+", como dice el papel, u otro día.");
@@ -12691,26 +12723,37 @@ function firmarTanda(b,t){
     if(isoDe(x)>isoDe(hoy())) return mal("Ese día todavía no llegó: se marca firmada lo que ya se firmó.");
     const imps=sel.filter(l=>impresaMarcada(l)); if(imps.length) return mal("Lo impreso dice el "+ff+": "+imps.map(loteCorto).join("; ")+(imps.length===1?" no se marca":" no se marcan")+" otro día sin reimprimirla (primero «No se imprimió…», en el lote).");
     diaOtro=x; } }
+  /* los números de la ventanita: en cifras, sin repetir entre ellas ni con otra escritura del año */
+  const nros=new Map(), vistos=new Map();
+  for(const l of sel){ const el=document.querySelector('#dialogo [data-nro="'+l.id+'"]'), v=String(el&&el.value||"").trim(); if(!v){ nros.set(l,""); continue; }
+   const n=nroEntero(v)||nroLimpio(v); if(!/^\d{1,5}$/.test(n)||!(+n>0)){ if(el) el.focus(); return mal(loteCorto(l)+": el número va en cifras."); }
+   const k=String(+n); if(vistos.has(k)) return mal("La N° "+k+" está dos veces: "+loteCorto(vistos.get(k))+" y "+loteCorto(l)+"."); vistos.set(k,l); nros.set(l,k); }
+  const antesNro=new Map(sel.map(l=>[l,l.nroEscritura])), volver=()=>antesNro.forEach((v,l)=>{ l.nroEscritura=v; });
+  sel.forEach(l=>{ l.nroEscritura=nros.get(l); });
+  const reps=sel.map(l=>({l,d:nros.get(l)?mismoNroEn(b,t,l,nros.get(l)):[]})).filter(x=>x.d.length);
+  if(reps.length){ volver(); return mal(reps.map(x=>"La N° "+nros.get(x.l)+" ya está tomada: "+x.d.join("; ")).join(" · ")+". Fijate el número en el protocolo en papel."); }
   /* lo que traba con la fecha con que se firma (el notarial, contra el día que se acaba de escribir) */
   const trabas=sel.map(l=>({l,tr:trabaFirmaTanda(b,t,l,diaOtro)})).filter(x=>x.tr);
-  if(trabas.length) return mal(trabas.map(x=>loteCorto(x.l)+": "+x.tr).join(" · ")+". Destildala"+(trabas.length>1?"s":"")+" y marcala"+(trabas.length>1?"s":"")+" de a una, desde su lote.");
+  if(trabas.length){ volver(); return mal(trabas.map(x=>loteCorto(x.l)+": "+x.tr).join(" · ")+". Destildala"+(trabas.length>1?"s":"")+" y marcala"+(trabas.length>1?"s":"")+" de a una, desde su lote."); }
   const orden=pl&&ids.has(pl.id)?[pl].concat(sel.filter(l=>l!==pl)):sel, hechas=[], no=[];
   orden.forEach(l=>{
+   const ctl=conControl(l), pasoAntes=pasoLote(l);
    const imp=impresaMarcada(l)&&Array.isArray(l.impresa.runs)&&l.impresa.runs.length?l.impresa:null, distinta=!!imp&&impresaDistinta(b,t,l), fechaHoy=l.fechaActo||t.fechaFirma||"";
    if(diaOtro) l.fechaActo=diaOtro;
    const cp=citaPrincipal(t), cita=cp&&cp.l.id!==l.id?{id:cp.l.id,nro:cp.nro,fecha:cp.fecha}:null;
-   const runs=distinta?completarHuecos(imp.runs,{nro:l.nroEscritura,nroPr:cita&&cita.nro}):fundir(armarLote(b,t,l).runs), vale=distinta?imp.conRevision===true:revisionVale(b,t,l);
+   const runs=distinta?completarHuecos(imp.runs,{nro:l.nroEscritura,nroPr:cita&&cita.nro}):fundir(armarLote(b,t,l).runs), vale=distinta?imp.conRevision===true:(ctl&&revisionVale(b,t,l));
    const antes=l.estado||"", sinNro=sinNroEn(runs), ahora=Date.now();
-   const r=pasar(b,t,l,"firmada",{hacer:()=>{
+   const r=pasar(b,t,l,"firmada",{...(ctl?{}:{fuerza:true,motivo:"Marcada firmada sin el control en el sistema"}),hacer:()=>{
     l.firmada={fecha:distinta?(imp.fechaActo||fechaHoy):(l.fechaActo||t.fechaFirma||""),runs,conRevision:vale,quien:quienSoy(),t:ahora,nro:String(l.nroEscritura||""),antes,deImpresa:imp?{t:imp.t,fecha:imp.fecha,quien:imp.quien}:null,principal:cita,enTanda:true,
-     ...(sinNro?{sinNro:true}:{}),...(pideDia?{dia:{como:diaOtro?"otro":"papel",papel:ff,quien:quienSoy(),t:ahora}}:{})};
+     ...(sinNro?{sinNro:true}:{}),...(ctl?{}:{sinControl:{paso:pasoAntes,quien:quienSoy(),t:ahora}}),...(pideDia?{dia:{como:diaOtro?"otro":"papel",papel:ff,quien:quienSoy(),t:ahora}}:{})};
     if(imp) l.impresa={t:imp.t,fecha:imp.fecha,quien:imp.quien}; }});
    if(r.ok) hechas.push(l); else no.push(loteCorto(l)+": "+r.por);
   });
   guardar(true); pintarTablero();
   Promise.all(hechas.map(l=>guardarCopiaEnR(b,t,l,"firmada").catch(()=>null))).then(()=>{
-   const sinN=hechas.filter(l=>l.firmada&&l.firmada.sinNro).length;
+   const sinN=hechas.filter(l=>l.firmada&&l.firmada.sinNro).length, sinC=hechas.filter(l=>l.firmada&&l.firmada.sinControl).length;
    avisar((hechas.length===1?"Marcada firmada 1 escritura":"Marcadas firmadas "+hechas.length+" escrituras")+(diaOtro?" el "+diaOtro:"")+"."
+    +(sinC?" "+(sinC===1?"1 quedó anotada":sinC+" quedaron anotadas")+" sin el control en el sistema.":"")
     +(sinN?" "+(sinN===1?"A 1 le falta":"A "+sinN+" les falta")+" el número del papel: «Completar el número…», en el lote.":"")
     +(no.length?" No se marcaron: "+no.join("; ")+".":""),!!no.length); });
  },html);
@@ -12718,6 +12761,22 @@ function firmarTanda(b,t){
  document.querySelectorAll('#dialogo [data-fl]').forEach(x=>x.onchange=act);
  $$('#dialogo input[name="dlgDia"]').forEach(x=>x.onchange=()=>{ const o=$("#dlgOtroDia"), sel=document.querySelector('#dialogo input[name="dlgDia"]:checked'); if(o) o.hidden=!(sel&&sel.value==="otro"); const av=$("#dlgAviso"); if(av) av.innerHTML="";
   if(sel&&sel.value==="otro"){ const f=$("#dlgFechaOtra"); if(f) f.focus(); } });
+ /* el listado: el número a cada una, y tildadas sólo las que están (la que no está, no firmó) */
+ const lb=$("#dlgListLeer"); if(lb) lb.onclick=()=>{
+  const rs=leerListadoFirma(($("#dlgListTxt")||{}).value), out=$("#dlgListAviso"), usados=new Set(), noEnc=[], dobles=[], otraT=[];
+  const deOtras=b.tandas.filter(x=>x!==t).flatMap(x=>x.lotes.filter(sinFirmar));
+  if(!rs.length){ if(out) out.innerHTML='<b style="color:var(--bad)">Pegá el listado: un renglón por escritura, con su número.</b>'; return; }
+  rs.forEach(r=>{ if(!r.nro){ noEnc.push(r.linea); return; } const l=loteDelRenglon(r,xs); if(!l){ (deOtras.length&&loteDelRenglon(r,deOtras)?otraT:noEnc).push(r.linea); return; } if(usados.has(l.id)){ dobles.push(r.linea); return; }
+   usados.add(l.id); const el=document.querySelector('#dialogo [data-nro="'+l.id+'"]'); if(el&&!el.disabled) el.value=r.nro; });
+  const fuera=[];
+  document.querySelectorAll('#dialogo [data-fl]').forEach(c=>{ if(c.disabled) return; const esta=usados.has(c.dataset.fl); c.checked=esta; if(!esta){ const l=xs.find(x=>x.id===c.dataset.fl); if(l) fuera.push(loteCorto(l)+" ("+nombreLote(l)+")"); } });
+  act();
+  if(out) out.innerHTML=esc("Encontré "+usados.size+" de "+rs.length+".")
+   +(noEnc.length?'<br><b style="color:var(--bad)">No las encontré (marcalas a mano):</b> '+esc(noEnc.join(" · ")):"")
+   +(otraT.length?'<br>Son de otra tanda de este barrio (se marcan desde esa): '+esc(otraT.join(" · ")):"")
+   +(dobles.length?'<br><b style="color:var(--bad)">Repetidas en el listado:</b> '+esc(dobles.join(" · ")):"")
+   +(fuera.length?'<br>No están en el listado, y quedan sin tildar: '+esc(fuera.join("; "))+".":"");
+ };
  act();
 }
 /* «Completar el número…» de una firmada que quedó sin el número de la escritura (el que se le escribió en el papel, que
