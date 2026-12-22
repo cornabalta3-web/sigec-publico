@@ -292,7 +292,8 @@
   #apikey-card.configurada:not([open]) > summary::-webkit-details-marker{display:none;}
   #apikey-card.configurada:not([open]) > summary::before{content:"›"; font-size:19px; line-height:1; color:var(--ink-soft);}
   .guia:not([open]) > summary:hover, #apikey-card.configurada:not([open]) > summary:hover{color:var(--ink); text-decoration-color:var(--ink-soft);}
-  .btn-rotate-pdf, #btn-toggle-pdf-2, #btn-toggle-pdf-3{font-size:13.5px; min-height:38px; padding:0 14px;}
+  .pag-num{font-size:13px; color:var(--ink-soft); white-space:nowrap; min-width:4.5em; text-align:center;}
+  .btn-pag, .btn-rotate-pdf, #btn-toggle-pdf-2, #btn-toggle-pdf-3{font-size:13.5px; min-height:38px; padding:0 14px;}
   #panel-3 .compare-main .actions{position:sticky; bottom:0; z-index:2; background:var(--card); margin:12px -24px -22px;
     padding:12px 24px 14px; border-top:1px solid var(--line); border-radius:0 0 16px 16px;}
   @media (max-width:600px){ .app{padding:0 16px 48px;} .step-pill{font-size:13px;} .step-pill:not(:last-child)::after{display:none;}
@@ -456,7 +457,10 @@ try{ if(window.self!==window.top) document.documentElement.classList.add('embebi
       <div class="compare-pdf" id="compare-pdf-2">
         <div class="pdf-toggle-row" id="pdf-toggle-row-2">
           <a id="pdf-open-tab-2" href="#" target="_blank" rel="noopener">Abrir en pestaña nueva</a>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="secondary btn-pag" type="button" data-pag="-1" title="Página anterior" aria-label="Página anterior">‹</button>
+            <span class="pag-num" aria-live="polite">Pág. 1</span>
+            <button class="secondary btn-pag" type="button" data-pag="1" title="Página siguiente">Siguiente ›</button>
             <button class="secondary btn-rotate-pdf" type="button" title="Rotar PDF">⟳ Rotar</button>
             <button class="secondary" id="btn-toggle-pdf-2" type="button">Ocultar PDF</button>
           </div>
@@ -495,7 +499,10 @@ try{ if(window.self!==window.top) document.documentElement.classList.add('embebi
       <div class="compare-pdf" id="compare-pdf-3">
         <div class="pdf-toggle-row" id="pdf-toggle-row-3">
           <a id="pdf-open-tab-3" href="#" target="_blank" rel="noopener">Abrir en pestaña nueva</a>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="secondary btn-pag" type="button" data-pag="-1" title="Página anterior" aria-label="Página anterior">‹</button>
+            <span class="pag-num" aria-live="polite">Pág. 1</span>
+            <button class="secondary btn-pag" type="button" data-pag="1" title="Página siguiente">Siguiente ›</button>
             <button class="secondary btn-rotate-pdf" type="button" title="Rotar PDF">⟳ Rotar</button>
             <button class="secondary" id="btn-toggle-pdf-3" type="button">Ocultar PDF</button>
           </div>
@@ -1168,6 +1175,7 @@ document.getElementById("btn-new").addEventListener("click", () => {
   if(pdfBlobUrl){ URL.revokeObjectURL(pdfBlobUrl); pdfBlobUrl = null; }
   document.getElementById("pdf-frame-2").src = "";
   document.getElementById("pdf-frame-3").src = "";
+  pdfPagina = 1; pdfPaginas = 0; document.querySelectorAll(".pag-num").forEach(el => el.textContent = "Pág. 1");
   document.querySelector(".app").classList.remove("wide-mode");
   pdfRotation = 0;
   ["compare-pdf-2","compare-pdf-3"].forEach(id => document.getElementById(id).classList.remove("hidden"));
@@ -1190,8 +1198,8 @@ function setPdfFile(file){
     document.getElementById("drop-filled").style.display = "flex";
     if(pdfBlobUrl) URL.revokeObjectURL(pdfBlobUrl);
     pdfBlobUrl = URL.createObjectURL(file);
-    document.getElementById("pdf-frame-2").src = pdfBlobUrl + "#toolbar=0&navpanes=0&view=FitH";
-    document.getElementById("pdf-frame-3").src = pdfBlobUrl + "#toolbar=0&navpanes=0&view=FitH";
+    pdfPaginas = contarPaginas(reader.result);
+    irAPagina(1);
     document.getElementById("pdf-open-tab-2").href = pdfBlobUrl;
     document.getElementById("pdf-open-tab-3").href = pdfBlobUrl;
     document.querySelector(".app").classList.add("wide-mode");
@@ -1210,6 +1218,37 @@ function togglePdfPanel(panelId, btnId){
 }
 document.getElementById("btn-toggle-pdf-2").addEventListener("click", () => togglePdfPanel("compare-pdf-2","btn-toggle-pdf-2"));
 document.getElementById("btn-toggle-pdf-3").addEventListener("click", () => togglePdfPanel("compare-pdf-3","btn-toggle-pdf-3"));
+
+// ============================================================
+// Páginas del PDF (Baltasar, 22/12/2026: «¿hay forma de apretar siguiente página?»). El visor de
+// Chrome va sin su barra (toolbar=0), así que no traía cómo pasar de página salvo con la rueda.
+// Se pasa recargando el marco con #page=N, que el visor de Chrome respeta al abrir; cambiar sólo
+// el # de un PDF ya abierto no está garantizado que lo mueva. Es el mismo archivo en memoria: es
+// instantáneo. El total se cuenta en el PDF (los objetos /Type /Page); si no se puede, no se muestra.
+// ============================================================
+let pdfPagina = 1, pdfPaginas = 0;
+function contarPaginas(dataUrl){
+  try{
+    const bin = atob(String(dataUrl).split(",")[1] || "");
+    const m = bin.match(/\/Type\s*\/Page(?![a-zA-Z])/g);
+    return m ? m.length : 0;
+  }catch(e){ return 0; }
+}
+function irAPagina(n){
+  if(!pdfBlobUrl) return;
+  pdfPagina = Math.max(1, pdfPaginas ? Math.min(n, pdfPaginas) : n);
+  ["pdf-frame-2","pdf-frame-3"].forEach(id => {
+    const f = document.getElementById(id);
+    f.src = "about:blank";
+    setTimeout(() => { f.src = pdfBlobUrl + "#page=" + pdfPagina + "&toolbar=0&navpanes=0&view=FitH"; }, 30);
+  });
+  document.querySelectorAll(".pag-num").forEach(el => {
+    el.textContent = "Pág. " + pdfPagina + (pdfPaginas ? " de " + pdfPaginas : "");
+  });
+  document.querySelectorAll('.btn-pag[data-pag="-1"]').forEach(b => b.disabled = pdfPagina <= 1);
+  document.querySelectorAll('.btn-pag[data-pag="1"]').forEach(b => b.disabled = !!pdfPaginas && pdfPagina >= pdfPaginas);
+}
+document.querySelectorAll(".btn-pag").forEach(b => b.addEventListener("click", () => irAPagina(pdfPagina + Number(b.dataset.pag))));
 
 // ============================================================
 // Rotar el PDF (algunos formularios quedan escaneados en vertical/horizontal)
@@ -1252,6 +1291,7 @@ document.getElementById("btn-remove-pdf").addEventListener("click", () => {
   if(pdfBlobUrl){ URL.revokeObjectURL(pdfBlobUrl); pdfBlobUrl = null; }
   document.getElementById("pdf-frame-2").src = "";
   document.getElementById("pdf-frame-3").src = "";
+  pdfPagina = 1; pdfPaginas = 0; document.querySelectorAll(".pag-num").forEach(el => el.textContent = "Pág. 1");
   document.querySelector(".app").classList.remove("wide-mode");
 });
 const dropZone = document.getElementById("drop-zone");
@@ -1718,6 +1758,6 @@ showPanel(1);
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 20/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 22/12/2026</p>
 </body>
 </html>
