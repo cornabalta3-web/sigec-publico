@@ -12663,7 +12663,7 @@ function trabaFirmaTanda(b,t,l,fFirma,op){
  if(fechaPropiaDistinta(t,l)) return "tiene su propia fecha de firma ("+fechaPropiaDistinta(t,l)+")";
  if(!op.sinNros&&nroRepetidoDe(b,t,l).length) return "su número está repetido";
  const imp=impresaMarcada(l)&&Array.isArray(l.impresa.runs)&&l.impresa.runs.length?l.impresa:null, distinta=!!imp&&impresaDistinta(b,t,l);
- if(inhibicionDe(b,t,l)) return "el notarial informa una inhibición";
+ if(!op.inhOk&&inhibicionDe(b,t,l)) return "el notarial informa una inhibición";
  if(!ctl) return "";
  if(!distinta){ const fl=faltasAlImprimir(b,t,l); if(fl.graves.length) return "le falta: "+fl.graves.map(f=>f.que).join("; ");
   if(!revisionVale(b,t,l)) return "cambió después del control"; }
@@ -12694,12 +12694,16 @@ function firmarTanda(b,t){
  if(!partes(ff)){ avisar("Primero la fecha de firma de la tanda, entera (dd/mm/aaaa): «Datos de la tanda».",true); return; }
  if(isoDe(ff)>isoDe(hoy())){ avisar("La firma es el "+ff+": todavía no llegó.",true); return; }
  const pideDia=isoDe(ff)<isoDe(hoy()), pl=t.lotes.find(x=>x.id===t.principal);
- const fila=l=>{ const tr=trabaFirmaTanda(b,t,l,"",{sinNros:true}), ctl=conControl(l);
-  return '<div style="display:flex;gap:8px;align-items:flex-start;margin:0 0 4px"><label class="tilde" style="font-weight:400;align-items:flex-start;flex:1;margin:0"><input type="checkbox" data-fl="'+l.id+'"'+(tr?" disabled":" checked")+'> <span><b>'+esc(nombreLote(l))+'</b> · '+esc(loteCorto(l))
+ /* la inhibición no traba acá (Baltasar, 28/12/2026, Melo: «aparece inhibición, pero se firmó igual»): la fila sale
+    destildada, y para marcarla se tilda además «La escribana decidió que firma igual», como en el lote. Queda anotado */
+ const fila=l=>{ const tr=trabaFirmaTanda(b,t,l,"",{sinNros:true,inhOk:true}), ctl=conControl(l), inh=tr?"":inhibicionDe(b,t,l);
+  return '<div style="display:flex;gap:8px;align-items:flex-start;margin:0 0 4px"><label class="tilde" style="font-weight:400;align-items:flex-start;flex:1;margin:0"><input type="checkbox" data-fl="'+l.id+'"'+(tr?" disabled":inh?"":" checked")+'> <span><b>'+esc(nombreLote(l))+'</b> · '+esc(loteCorto(l))
    +(pl===l?' <span class="principal-et">★ principal</span>':"")+(impresaMarcada(l)?' <span class="hint">impresa</span>':"")
    +(ctl?"":' <span class="hint" style="color:var(--warn)">'+esc(PALABRA_PASO[pasoLote(l)]||"")+'</span>')
    +(tr?'<br><span class="hint" style="color:var(--warn)">Se marca de a una, desde su lote: '+esc(tr)+'.</span>':"")+'</span></label>'
-   +'<input class="inp" data-nro="'+l.id+'" value="'+esc(String(l.nroEscritura||""))+'" inputmode="numeric" autocomplete="off" placeholder="N°" aria-label="Escritura N° de '+esc(nombreLote(l))+'" style="width:76px;flex:none"'+(tr?" disabled":"")+'></div>'; };
+   +'<input class="inp" data-nro="'+l.id+'" value="'+esc(String(l.nroEscritura||""))+'" inputmode="numeric" autocomplete="off" placeholder="N°" aria-label="Escritura N° de '+esc(nombreLote(l))+'" style="width:76px;flex:none"'+(tr?" disabled":"")+'>'
+   +(inh?'</div><div style="margin:-2px 0 6px 28px"><span class="hint" style="color:var(--bad)">El notarial informa una inhibición: '+esc(inh)+'.</span><label class="tilde" style="font-weight:400;margin:2px 0 0"><input type="checkbox" data-inh="'+l.id+'"> La escribana decidió que firma igual</label>':"")
+   +'</div>'; };
  const html='<details id="dlgListado" style="margin:4px 0 8px"><summary><b>Pegar el listado de la firma</b> <span class="hint">pone los números y tilda sólo las que están</span></summary>'
   +'<textarea class="inp" id="dlgListTxt" rows="5" style="width:100%;margin-top:6px" placeholder="Esc. 146 APELLIDO, Nombre y APELLIDO, Nombre - …"></textarea>'
   +'<button type="button" class="ch" id="dlgListLeer" style="margin-top:4px">Poner los números</button><p class="hint" id="dlgListAviso" style="margin:4px 0 0"></p></details>'
@@ -12713,7 +12717,9 @@ function firmarTanda(b,t){
   const ids=new Set([...document.querySelectorAll('#dialogo [data-fl]:checked')].map(x=>x.dataset.fl));
   const sel=xs.filter(l=>ids.has(l.id)); if(!sel.length) return mal("No tildaste ninguna.");
   /* la principal que no vino: las demás la citan. Frena y decide la escribana (respuesta 20) */
-  if(pl&&xs.includes(pl)&&!ids.has(pl.id)&&!trabaFirmaTanda(b,t,pl,"",{sinNros:true})) return mal("La principal ("+loteCorto(pl)+") no está tildada, y las demás la citan: lo decide la "+CARGO_TXT[cargoDe(pl)]+". Si no firmó, no marques ninguna hasta que ella diga qué se hace.");
+  const inhSi=l=>{ const c=document.querySelector('#dialogo [data-inh="'+l.id+'"]'); return !!(c&&c.checked); };
+  const inhFalta=sel.filter(l=>inhibicionDe(b,t,l)&&!inhSi(l)); if(inhFalta.length) return mal(inhFalta.map(loteCorto).join("; ")+": con la inhibición, sólo si la escribana decidió que firma igual: tildalo.");
+  if(pl&&xs.includes(pl)&&!ids.has(pl.id)&&!trabaFirmaTanda(b,t,pl,"",{sinNros:true,inhOk:true})) return mal("La principal ("+loteCorto(pl)+") no está tildada, y las demás la citan: lo decide la "+CARGO_TXT[cargoDe(pl)]+". Si no firmó, no marques ninguna hasta que ella diga qué se hace.");
   let diaOtro="";
   if(pideDia){ const r=document.querySelector('#dialogo input[name="dlgDia"]:checked');
    if(!r) return mal("Elegí si se firmó el "+ff+", como dice el papel, u otro día.");
@@ -12733,11 +12739,11 @@ function firmarTanda(b,t){
   const reps=sel.map(l=>({l,d:nros.get(l)?mismoNroEn(b,t,l,nros.get(l)):[]})).filter(x=>x.d.length);
   if(reps.length){ volver(); return mal(reps.map(x=>"La N° "+nros.get(x.l)+" ya está tomada: "+x.d.join("; ")).join(" · ")+". Fijate el número en el protocolo en papel."); }
   /* lo que traba con la fecha con que se firma (el notarial, contra el día que se acaba de escribir) */
-  const trabas=sel.map(l=>({l,tr:trabaFirmaTanda(b,t,l,diaOtro)})).filter(x=>x.tr);
+  const trabas=sel.map(l=>({l,tr:trabaFirmaTanda(b,t,l,diaOtro,{inhOk:inhSi(l)})})).filter(x=>x.tr);
   if(trabas.length){ volver(); return mal(trabas.map(x=>loteCorto(x.l)+": "+x.tr).join(" · ")+". Destildala"+(trabas.length>1?"s":"")+" y marcala"+(trabas.length>1?"s":"")+" de a una, desde su lote."); }
   const orden=pl&&ids.has(pl.id)?[pl].concat(sel.filter(l=>l!==pl)):sel, hechas=[], no=[];
   orden.forEach(l=>{
-   const ctl=conControl(l), pasoAntes=pasoLote(l);
+   const ctl=conControl(l), pasoAntes=pasoLote(l), inh=inhibicionDe(b,t,l);
    const imp=impresaMarcada(l)&&Array.isArray(l.impresa.runs)&&l.impresa.runs.length?l.impresa:null, distinta=!!imp&&impresaDistinta(b,t,l), fechaHoy=l.fechaActo||t.fechaFirma||"";
    if(diaOtro) l.fechaActo=diaOtro;
    const cp=citaPrincipal(t), cita=cp&&cp.l.id!==l.id?{id:cp.l.id,nro:cp.nro,fecha:cp.fecha}:null;
@@ -12745,7 +12751,7 @@ function firmarTanda(b,t){
    const antes=l.estado||"", sinNro=sinNroEn(runs), ahora=Date.now();
    const r=pasar(b,t,l,"firmada",{...(ctl?{}:{fuerza:true,motivo:"Marcada firmada sin el control en el sistema"}),hacer:()=>{
     l.firmada={fecha:distinta?(imp.fechaActo||fechaHoy):(l.fechaActo||t.fechaFirma||""),runs,conRevision:vale,quien:quienSoy(),t:ahora,nro:String(l.nroEscritura||""),antes,deImpresa:imp?{t:imp.t,fecha:imp.fecha,quien:imp.quien}:null,principal:cita,enTanda:true,
-     ...(sinNro?{sinNro:true}:{}),...(ctl?{}:{sinControl:{paso:pasoAntes,quien:quienSoy(),t:ahora}}),...(pideDia?{dia:{como:diaOtro?"otro":"papel",papel:ff,quien:quienSoy(),t:ahora}}:{})};
+     ...(sinNro?{sinNro:true}:{}),...(ctl?{}:{sinControl:{paso:pasoAntes,quien:quienSoy(),t:ahora}}),...(inh?{inh:{quien:quienSoy(),t:ahora,txt:inh}}:{}),...(pideDia?{dia:{como:diaOtro?"otro":"papel",papel:ff,quien:quienSoy(),t:ahora}}:{})};
     if(imp) l.impresa={t:imp.t,fecha:imp.fecha,quien:imp.quien}; }});
    if(r.ok) hechas.push(l); else no.push(loteCorto(l)+": "+r.por);
   });
@@ -12759,6 +12765,7 @@ function firmarTanda(b,t){
  },html);
  const si=$("#dlgSi"), act=()=>{ const k=document.querySelectorAll('#dialogo [data-fl]:checked').length; si.disabled=!k; si.textContent=k?"Marcar firmadas ("+k+")":"Marcar firmadas"; const av=$("#dlgAviso"); if(av) av.innerHTML=""; };
  document.querySelectorAll('#dialogo [data-fl]').forEach(x=>x.onchange=act);
+ document.querySelectorAll('#dialogo [data-inh]').forEach(x=>x.onchange=()=>{ const c=document.querySelector('#dialogo [data-fl="'+x.dataset.inh+'"]'); if(c&&x.checked&&!c.checked) c.checked=true; act(); });
  $$('#dialogo input[name="dlgDia"]').forEach(x=>x.onchange=()=>{ const o=$("#dlgOtroDia"), sel=document.querySelector('#dialogo input[name="dlgDia"]:checked'); if(o) o.hidden=!(sel&&sel.value==="otro"); const av=$("#dlgAviso"); if(av) av.innerHTML="";
   if(sel&&sel.value==="otro"){ const f=$("#dlgFechaOtra"); if(f) f.focus(); } });
  /* el listado: el número a cada una, y tildadas sólo las que están (la que no está, no firmó) */
@@ -14506,6 +14513,6 @@ window.SOCIALES={DB,armarRuns,ctxDe,fundir,plantillaModelo,detectar,marcar,texto
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 21/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 28/12/2026</p>
 </body>
 </html>
