@@ -1304,6 +1304,19 @@ async function armarPdf(){
   }
 
   NO_ANEXO.forEach(C);
+  /* El formulario del Registro trae 59 campos que están en la lista del formulario y a la
+     vez dicen colgar de un «padre» sin nombre que no los tiene como hijos (todo el punto 1 y
+     el 2, entre otros). Chrome los dibuja igual; Adobe no los reconoce como campos y salen
+     en blanco (29/12/2026). Se los suelta del padre, ya llenos: quedan como campos sueltos. */
+  const { PDFName } = PDFLib, ctx = pdf.context;
+  const campos = pdf.catalog.lookup(PDFName.of("AcroForm")).lookup(PDFName.of("Fields"));
+  for(let i = 0; i < campos.size(); i++){
+    const ref = campos.get(i), dic = ctx.lookup(ref), pref = dic.get(PDFName.of("Parent"));
+    if(!pref) continue;
+    const hijos = ctx.lookup(pref).lookup(PDFName.of("Kids"));
+    if(hijos) for(let j = hijos.size() - 1; j >= 0; j--) if(String(hijos.get(j)) === String(ref)) hijos.remove(j);
+    dic.delete(PDFName.of("Parent"));
+  }
   return pdf.save();
 }
 
