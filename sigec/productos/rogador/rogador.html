@@ -687,9 +687,15 @@ function parse(T, R=""){
   const SRC_MAT  = "MATR[ÍI]CULA\\s+(?:N[°º]|N[ÚU]MERO)\\s*[°º]?\\s*([\\d.]+)";
   const nuevo = () => ({matricula:"",lote:"",manzana:"",superficie:"",cert_catastral:"",cuenta:"",
                         nomenclatura:{d:"",ped:"",pue:"",c:"",s:"",mza:"",parc:"",ph:"000"}});
+  /* También con la manzana antes que el lote: «Manzana cincuenta y cuatro: LOTE CINCO» o
+     «manzana oficial cincuenta y cuatro, designado como LOTE VEINTIDÓS» (escrituras de Melo,
+     29/12/2026). Se toma la designación más cercana a la superficie, en cualquiera de los dos órdenes. */
+  const SRC_MZA_LOTE = "MANZANA\\s+(?:OFICIAL\\s+)?([A-ZÁÉÍÓÚÑ\\d\\s]{2,40}?)\\s*[,:;]?\\s*(?:(?:designad[oa]|que\\s+se\\s+designa)\\s+como\\s+)?LOTE\\s+([A-ZÁÉÍÓÚÑ\\d\\s]{2,40}?)\\s*[,.(;:]";
   const conLote = (im, antes) => {
     const lm = [...antes.matchAll(new RegExp(SRC_LOTE,"gi"))].pop();
-    if(lm){ im.lote = String(w2n(lm[1])||""); im.manzana = String(w2n(lm[2])||""); }
+    const ml = [...antes.matchAll(new RegExp(SRC_MZA_LOTE,"gi"))].pop();
+    if(lm && (!ml || lm.index >= ml.index)){ im.lote = String(w2n(lm[1])||""); im.manzana = String(w2n(lm[2])||""); }
+    else if(ml){ im.manzana = String(w2n(ml[1])||""); im.lote = String(w2n(ml[2])||""); }
     return im;
   };
   const conMat = (im, desde) => {
@@ -1446,6 +1452,6 @@ $("#tplReset").onclick = async () => {
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 22/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 29/12/2026</p>
 </body>
 </html>
