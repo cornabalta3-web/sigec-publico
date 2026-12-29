@@ -341,6 +341,20 @@ try{ if(window.self!==window.top) document.documentElement.classList.add('embebi
           <div class="auto" id="autoEsc" style="display:none"></div>
           <div class="auto" id="escFalta" style="display:none"></div>
         </div>
+        <div class="row" style="margin-top:14px">
+          <div class="field" style="margin-bottom:0">
+            <label for="lugarModo">Dónde se firmó la escritura</label>
+            <select id="lugarModo">
+              <option value="interior" selected>En el interior</option>
+              <option value="capital">En la ciudad de Córdoba</option>
+            </select>
+          </div>
+          <div class="field" id="fechaTestCampo" style="margin-bottom:0">
+            <label for="fechaTest">Fecha del testimonio</label>
+            <input type="text" id="fechaTest" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10">
+          </div>
+        </div>
+        <p class="fieldnote" id="lugarNota">Si se firmó en el interior, el cierre lleva la fecha en que se hace el testimonio.</p>
       </div>
 
       <!-- Una sola lista: cada compareciente con dos tildes, «Firma» y «Para». Antes eran dos
@@ -857,13 +871,38 @@ document.getElementById('addComp').addEventListener('click',()=>{
   COMPS.push({nombre:'',firma:true,para:false,nota:'Agregado a mano',mano:true});
   renderComps(COMPS.length-1); actualizar();
 });
-/* «en nombre y representación de…» después del nombre: a ése no se le expide */
-function representaA(plano,nombre,siguiente){
-  const i=plano.indexOf(nombre); if(i<0) return null;
-  let fin=siguiente?plano.indexOf(siguiente,i+nombre.length):-1;
-  if(fin<0||fin-i>900) fin=i+900;
-  const m=plano.slice(i+nombre.length,fin).match(/en\s+(?:su\s+)?(?:nombre\s+y\s+)?representaci[óo]n\s+(?:de\s+)?(?:la\s+|el\s+|los\s+|las\s+)?([^,;.]{3,80})/i);
-  return m?m[1].trim():null;
+/* Sin tildes ni mayúsculas, letra por letra: conserva las posiciones. */
+function plegado(s){ return String(s).toLowerCase().replace(/[áéíóúü]/g,c=>'aeiouu'['áéíóúü'.indexOf(c)]); }
+/* A quién representa cada uno, o null. A quien comparece «en nombre y representación de…» no se
+   le expide. Se mira quién está nombrado ANTES de la frase, en el comparendo o en la
+   intervención: «La señora X interviene en representación de…» es X; «A; B y C intervienen» son
+   los tres; «El primero interviene» es el primero. Antes se miraba lo que venía DESPUÉS del
+   nombre, y en una escritura de Melo el adjudicatario quedaba como representante de la
+   Municipalidad (29/12/2026). */
+function representados(plano,nombres){
+  const res=nombres.map(()=>null);
+  const c=plano.search(/COMPARECEN?/), t0=(c<0?plano:plano.slice(c)).replace(/\s+/g,' ');
+  const d=t0.search(/DICEN?(?![\p{L}])/u), t=d<0?t0.slice(0,15000):t0.slice(0,d), tp=plegado(t);
+  const claves=nombres.map(n=>plegado(n.replace(/\s+/g,' ')));
+  const RE=/en\s+(?:su\s+)?(?:nombre\s+y\s+)?representaci[óo]n\s+(?:del?\s+)?(?:la\s+|el\s+|los\s+|las\s+)?([^,;.]{3,80})/gi;
+  let m, desde=0;
+  while((m=RE.exec(t))){
+    /* el tramo arranca después de lo último que corta: otra parte, o quien va por sí */
+    let ini=desde;
+    for(const x of t.slice(desde,m.index).matchAll(/INTERVENCI[ÓO]N|por\s+(?:la\s+)?otra(?:\s+parte)?|propios?\s+derechos?|derechos?\s+propios?|por\s+s[íi](?![\p{L}])/giu)) ini=desde+x.index+x[0].length;
+    const tramo=tp.slice(ini,m.index), fin=tramo.slice(-90);
+    const en=claves.map((k,i)=>({i,p:tramo.lastIndexOf(k)})).filter(x=>x.p>=0).sort((a,b)=>a.p-b.p);
+    let quienes=[];
+    if(en.length) quienes=/(quienes|intervienen|hacen|concurren|comparecen|actuan)[^.;]*$/.test(fin)?en.map(x=>x.i):[en[en.length-1].i];
+    else{
+      const v=fin.match(/(?:los|las)\s+(dos|tres|cuatro)\s+primer[oa]s/);
+      if(v) quienes=nombres.map((_,i)=>i).slice(0,{dos:2,tres:3,cuatro:4}[v[1]]);
+      else if(/primer[oa]?(?![a-z])/.test(fin)) quienes=[0];
+    }
+    quienes.forEach(i=>{ if(!res[i]) res[i]=m[1].trim(); });
+    desde=m.index+m[0].length;
+  }
+  return res;
 }
 
 /* ================= armado del texto ================= */
@@ -871,6 +910,43 @@ function segmentosPrefijo(){
   const folio=document.getElementById('folio').value.trim();
   return [{t:'Folio '+(folio||'___')+'.- PRIMER TESTIMONIO. ',b:true}];
 }
+/* Si la escritura se firmó en el interior, el testimonio no se expide «en el lugar y fecha de
+   su otorgamiento»: se hace después, en Córdoba. Decirlo sería falso, así que va la fecha en que
+   se hace (Baltasar, 29/12/2026). En la capital sigue la fórmula de siempre. */
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function leerFechaTest(){
+  const m=document.getElementById('fechaTest').value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(!m) return null;
+  const d=+m[1],me=+m[2],a=+m[3],f=new Date(a,me-1,d);
+  return a>=2000&&a<2060&&f.getMonth()===me-1&&f.getDate()===d?{d,m:me,a}:null;
+}
+function lugarYFecha(){
+  if(document.getElementById('lugarModo').value==='capital') return 'en el lugar y fecha de su otorgamiento';
+  const f=leerFechaTest(); if(!f) return 'en la ciudad de Córdoba, [falta la fecha del testimonio]';
+  const dia=enLetras(f.d).replace('veintiuna','veintiún').replace(/ una$/,' un');
+  const r=f.a-2000, anio='dos mil'+(r?' '+enLetras(r).replace(/una$/,'uno'):'');
+  return 'en la ciudad de Córdoba, '+(f.d===1?'al primer día':'a los '+dia+' días')+' del mes de '+MESES[f.m-1]+' del año '+anio;
+}
+/* Dónde se firmó: «En la ciudad de Córdoba» al principio. Si no se lee, queda «interior»:
+   la fecha en que se hace el testimonio es cierta en los dos casos. */
+function leerLugar(plano){
+  const m=plano.replace(/\s+/g,' ').match(/SECCI[ÓO]N.{0,20}?\bEn\s+(?:la\s+)?((?:ciudad|localidad|comuna|pueblo|villa|municipio)\s+de\s+[^,.;]{2,60})/i);
+  return m?{lugar:m[1].trim(),capital:/^ciudad de c[óo]rdoba$/i.test(m[1].trim())}:null;
+}
+function pintarLugar(){
+  document.getElementById('fechaTestCampo').style.display=document.getElementById('lugarModo').value==='capital'?'none':'';
+}
+document.getElementById('lugarModo').addEventListener('change',()=>{ pintarLugar(); actualizar(); });
+document.getElementById('fechaTest').addEventListener('input',e=>{
+  const el=e.target; el.style.borderColor='';
+  /* la máscara sólo al escribir al final, para no mover el cursor al corregir en el medio */
+  if(el.selectionStart===el.value.length&&!/delete/.test(e.inputType||'')){
+    const g=el.value.replace(/\D/g,'').slice(0,8);
+    const v=/^\d{1,2}\/\d{1,2}\/\d*$/.test(el.value)||/^\d\/\d*$/.test(el.value)?el.value:g.slice(0,2)+(g.length>2?'/'+g.slice(2,4):'')+(g.length>4?'/'+g.slice(4):'');
+    if(v!==el.value) el.value=v;
+  }
+  actualizar();
+});
+(()=>{ const h=new Date(); document.getElementById('fechaTest').value=String(h.getDate()).padStart(2,'0')+'/'+String(h.getMonth()+1).padStart(2,'0')+'/'+h.getFullYear(); })();
 function segmentosCierre(){
   const s=[];
   const cl=document.getElementById('clausula').value.trim();
@@ -902,7 +978,7 @@ function segmentosCierre(){
   s.push({t:' expido este ',b:false});
   s.push({t:'PRIMER TESTIMONIO',b:true});
   s.push({t:' en '+enLetras(fs.length)+' foja'+(fs.length===1?'':'s')+
-          ' de Actuación Notarial '+lista+' que firmo y sello en el lugar y fecha de su otorgamiento.-',b:false});
+          ' de Actuación Notarial '+lista+' que firmo y sello '+lugarYFecha()+'.-',b:false});
   return s;
 }
 function esc(x){return x.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
@@ -1029,7 +1105,40 @@ function tipoNombre(s){
 }
 function pareceNombre(s){ return tipoNombre(s)!==null; }
 function soloMayusculas(s){return !/[a-záéíóúñü]/.test(s);}
-function detectarComparecientes(doc){
+/* Los comparecientes por cómo está escrito el comparendo, no por el formato: un nombre seguido
+   de la nacionalidad, el nacimiento o el documento («Juana PÉREZ, argentina, nacida…»).
+   En una escritura de Melo quien firmaba por la Municipalidad estaba sin negrita y no se leía
+   (29/12/2026). Quedan afuera los sólo mencionados —«casada con…», «hija de…»— y los lugares. */
+const NO_PERSONA=new Set(['departamento','pedania','provincia','localidad','barrio','ciudad','manzana','lote','calle','avenida','republica','comuna','municipalidad','registro','escribania','secretaria','ministerio','documento','codigo','resolucion','ordenanza','decreto','ley']);
+const RE_TRATO=/^(?:(?:Señor(?:es|as|a)?|Don|Doña|Doctora?|Contadora?|Ingenier[oa]|Arquitect[oa]|Abogad[oa]|Licenciad[oa]|Intendent[ea]|Cónyuges)\s+)+/i;
+function nombresDelComparendo(plano){
+  const c=plano.search(/COMPARECEN?/); if(c<0) return [];
+  let t=plano.slice(c).replace(/\s+/g,' ');
+  const f=t.search(/INTERVENCI[ÓO]N|DICEN?(?!\p{L})|EXPONEN?(?!\p{L})/u); t=t.slice(0,f<0?9000:f);
+  const res=[];
+  for(const m of t.matchAll(/\p{Lu}(?:\.|[\p{L}'’-]*)(?:\s(?:(?:de|del|la|las|los)\s){0,2}\p{Lu}(?:\.|[\p{L}'’-]*))+/gu)){
+    const n=m[0].replace(RE_TRATO,'').trim(), pal=n.split(' ');
+    if(pal.length<2||n.length<5||n.length>70||pal.some(x=>NO_PERSONA.has(plegado(x)))) continue;
+    const sigue=t.slice(m.index+m[0].length).match(/^\s?,([^.;]{0,60}?)(?:nacid[oa]|argentin[oa]|Documento\sNacional|D\.?\s?N\.?\s?I)(?!\p{L})/u);
+    if(!sigue||/señor|domicili/i.test(sigue[1])) continue;
+    const antes=t.slice(0,m.index);
+    if(/(?:^|\s)(?:con|de|del|en|calle|avenida)\s$/i.test(antes)) continue;
+    if(/(?:nupcias|casad[oa]s?|viud[oa]|divorciad[oa]|convivencial?)[^,;]*\s(?:con|de)\s(?:el\s|la\s)?(?:señora?\s)?$/i.test(antes)||/hij[oa]s?\sde\s[^,;]*$/i.test(antes)) continue;
+    if(!res.some(x=>plegado(x)===plegado(n))) res.push(n);
+  }
+  return res;
+}
+/* Las dos lecturas juntas, en el orden en que aparecen. Si el mismo nombre está en las dos,
+   vale el del texto: el de la negrita puede traer de más o de menos. */
+function detectarComparecientes(doc,plano){
+  const neg=nombresEnNegrita(doc), txt=nombresDelComparendo(plano);
+  const mismo=(a,b)=>{ a=plegado(a.replace(/\s+/g,' ')); b=plegado(b.replace(/\s+/g,' ')); return a.includes(b)||b.includes(a); };
+  const c=Math.max(plano.search(/COMPARECEN?/),0), pl=plegado(plano.slice(c).replace(/\s+/g,' '));
+  const pos=n=>{ const k=pl.indexOf(plegado(n.replace(/\s+/g,' '))); return k<0?Infinity:k; };
+  const nombres=txt.concat(neg.nombres.filter(n=>!txt.some(x=>mismo(x,n)))).sort((a,b)=>{ const x=pos(a),y=pos(b); return x===y?0:x-y; });
+  return {nombres,dudoso:nombres.some(n=>tipoNombre(n)==='titulo')};
+}
+function nombresEnNegrita(doc){
   const bl=bloquesNegrita(doc);
   let ini=-1;
   for(let i=0;i<bl.length;i++){ if(/^COMPARECEN?\b/.test(bl[i].trim())){ini=i;break;} }
@@ -1047,12 +1156,12 @@ function detectarComparecientes(doc){
   }
   return {nombres:res,dudoso};
 }
+/* «ante mí, Escribana General del Registro…» es la titular. Antes sólo se leía «Titular» o
+   «General de Gobierno», y con «General del Registro» quedaba elegida la Sustituta. */
 function detectarCargo(texto){
-  const m=texto.match(/ante\s+m[ií]\s+Escriban[ao]\s+(Sustitut[ao]|Titular)/i);
-  if(m) return /sustitut/i.test(m[1])?'sustituta':'titular';
-  if(/Escriban[ao]\s+Sustitut[ao]/i.test(texto)) return 'sustituta';
-  if(/Escriban[ao]\s+(General\s+de\s+Gobierno|Titular)/i.test(texto)) return 'titular';
-  return null;
+  const m=texto.match(/ante\s+m[ií]\s*,?\s*(Escriban[ao]\s+(?:(?:General\s+)?Sustitut[ao]|Titular|General))/i)
+    || texto.match(/(Escriban[ao]\s+(?:Sustitut[ao]|Titular|General\s+de\s+Gobierno))/i);
+  return m?{cargo:/sustitut/i.test(m[1])?'sustituta':'titular',dice:m[1].replace(/\s+/g,' ')}:null;
 }
 
 /* ================= carga ================= */
@@ -1096,23 +1205,29 @@ async function cargar(file){
 
     const dTmp=new DOMParser().parseFromString(docXml,'application/xml');
     const roto=dTmp.getElementsByTagName('parsererror').length>0;
-    const detectado=roto?{nombres:[],dudoso:false}:detectarComparecientes(dTmp);
+    const detectado=roto?{nombres:[],dudoso:false}:detectarComparecientes(dTmp,plano);
     const nombres=detectado.nombres;
 
     const cargo=detectarCargo(plano);
     const autoEsc=document.getElementById('autoEsc');
     if(cargo){
-      document.getElementById('escribana').value=cargo;
+      document.getElementById('escribana').value=cargo.cargo;
       autoEsc.style.display='inline-block';
-      autoEsc.textContent='La escritura dice “Escribana '+(cargo==='titular'?'Titular':'Sustituta')+'”.';
+      autoEsc.textContent='La escritura dice “'+cargo.dice+'”.';
     }else{
       autoEsc.style.display='inline-block';
       autoEsc.textContent='No pude leer el cargo en la escritura. Elegila a mano.';
     }
+    const lug=leerLugar(plano);
+    document.getElementById('lugarModo').value=lug&&lug.capital?'capital':'interior';
+    document.getElementById('lugarNota').textContent=(lug?'La escritura dice «'+lug.lugar+'». ':'No pude leer dónde se firmó: elegilo a mano. ')+
+      'Si se firmó en el interior, el cierre lleva la fecha en que se hace el testimonio.';
+    pintarLugar();
+    avisarEscribana();
 
     /* Todos firman. «Para» va a todos, menos a quien comparece «en representación de…». Si
        nadie lo dice y son varios, al primero no, como antes, pero con la nota a la vista. */
-    const repres=nombres.map((n,i)=>representaA(plano,n,nombres[i+1]));
+    const repres=representados(plano,nombres);
     const hayRep=repres.some(Boolean);
     COMPS=nombres.map((n,i)=>repres[i]
       ? {nombre:n,firma:true,para:false,nota:'«en representación de '+repres[i]+'»: no se tilda «Para»'}
@@ -1129,7 +1244,7 @@ async function cargar(file){
           ? '<div class="nota">⚑ En esta escritura los apellidos no vienen en mayúscula, así que los tomé por la forma del nombre. Revisá que estén completos y bien escritos antes de generar.</div>'
           : '');
     }else{
-      det.textContent='No encontré nombres en negrita después de “COMPARECEN”. Cargalos a mano en «Los comparecientes».';
+      det.textContent='No encontré los nombres después de “COMPARECEN”. Cargalos a mano en «Los comparecientes».';
     }
 
     VISTA=roto?null:armarVista(dTmp);
@@ -1215,6 +1330,11 @@ document.getElementById('go').addEventListener('click',async()=>{
     return;
   }
   if(!benef.valores().length){st.className='status err';st.textContent='Falta para quién se expide: tildá «Para» en al menos un compareciente.';return;}
+  if(document.getElementById('lugarModo').value==='interior'&&!leerFechaTest()){
+    st.className='status err'; st.textContent='Falta la fecha del testimonio, o no es válida. Va como dd/mm/aaaa.';
+    const ft=document.getElementById('fechaTest'); ft.style.borderColor='#B3261E'; ft.focus(); ft.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
   if(!cantidadFojas()){
     st.className='status err'; st.textContent='Falta cuántas fojas.';
     const cf=document.getElementById('cantFojas'); cf.focus(); cf.scrollIntoView({behavior:'smooth',block:'center'});
@@ -1367,5 +1487,5 @@ actualizar();
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 22/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 29/12/2026</p>
 </html>
