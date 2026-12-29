@@ -208,13 +208,9 @@ html[data-theme="dark"] button.go:disabled{background:#2E4A43;color:#8AA69E}
   .regfila span{font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
   .regfila button{font:inherit;font-size:12px;background:none;border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--muted);flex:0 0 auto}
 
-  /* la vista previa: el texto de la escritura en su propio recuadro, que no se toca */
-  .intacto{margin:0 0 12px;padding:11px 13px;border-radius:8px;background:#F1F4F7;border:1.5px solid #8E9BAA;color:#1E2634;font-size:13px;line-height:1.5}
-  html[data-theme="dark"] .intacto{background:#232D38;border-color:#4A5868;color:#E4E9EE}
-  .preview .esc{display:block;border:1.5px dashed #8E9BAA;background:#F7F9FA;border-radius:6px;padding:6px 10px 8px;margin:6px 0;color:#1a1a1a}
-  .preview .esc .candado{display:block;font-family:Montserrat,system-ui,sans-serif;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#4A5568}
-  .preview .esc .corte{display:block;text-align:center;font-family:Montserrat,system-ui,sans-serif;font-size:11px;letter-spacing:.08em;color:#65748C;margin:4px 0}
-  .swatch.esc{background:#F7F9FA;border:1.5px dashed #8E9BAA}
+  /* la vista previa: una hoja, con el texto de corrido */
+  .preview{font-family:Cambria,Georgia,"Times New Roman",serif;font-size:15px;line-height:2;max-height:520px;padding:34px 7% 34px 12%;box-shadow:0 1px 8px rgba(23,32,51,.10)}
+  .preview .ins{box-shadow:none;padding:2px 0}
 
 /* ── DISEÑO D (02/11/2026) ───────────────────────────────────────────────────────────
    La capa común de SIGEC. Va al final para pisar lo de arriba sin reescribirlo. El verde
@@ -260,13 +256,17 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(62,148,128,.22)}
 .preview{border-radius:12px;border-width:1px}
 button.go{border-radius:11px;min-height:50px;background:var(--boton);color:var(--boton-tx);font-weight:700;box-shadow:0 1px 2px rgba(16,24,40,.12)}
 button.go:hover{background:var(--boton-hover)}
+.actions{z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 8px}
+.actions .botones{display:flex;gap:10px}
+.actions button.go{flex:1;min-width:0;width:auto}
+.actions .nuevo{flex:0 0 auto;min-height:50px;padding:0 18px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.actions .nuevo:hover{border-color:var(--verde)}
+@media(max-width:480px){.actions .nuevo{padding:0 12px;font-size:13px}.actions button.go{font-size:14px;padding:10px}}
 .nota{border-left:0;border:1px solid var(--warn-borde);background:var(--warn-bg);color:var(--warn);border-radius:12px}
 .flag,.numero.aviso{background:var(--warn-bg);border-color:var(--warn-borde);color:var(--warn)}
 .numero.aviso b{color:var(--warn)}
 .comps-head{font-size:13px;letter-spacing:0;text-transform:none;font-weight:600}
 .err-caja{border-width:1px;border-radius:12px}
-.preview .esc .candado{font-family:"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.02em;text-transform:none;font-size:12px}
-.preview .esc .corte{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
 /* Movimiento suave, común a todas las herramientas (Baltasar, 03/11/2026: «que no sea algo
    tan repentino»). Sólo opacidad: nada cambia de lugar ni de dónde se ancla lo fijo. Entra al
    abrir, y en lo que aparece al cambiar de pestaña o de paso; no en lo que se redibuja al
@@ -472,23 +472,28 @@ try{ if(window.self!==window.top) document.documentElement.classList.add('embebi
 
       <div class="card">
         <h2>Cómo va a quedar</h2>
-        <div class="intacto"><b>El texto de la escritura no se toca.</b> Sale igual que en el Word: las mismas palabras, la misma fuente, los mismos márgenes y el mismo interlineado. La app sólo agrega lo verde: el folio adelante y el cierre atrás. <b>El cierre se puede editar acá mismo</b>: escribí encima y, si necesitás negrita, marcá el texto y usá Ctrl+B.</div>
-        <div class="preview" id="preview"></div>
+        <p class="hint">Así sale, entero y de corrido. <b>Lo verde lo agrega la app; el resto es la escritura y no se toca.</b> El cierre se puede editar acá mismo; para negrita, Ctrl+B.</p>
+        <div class="preview" id="preview" tabindex="0" aria-label="Vista previa del testimonio"></div>
         <div class="barrita">
-          <span class="swatch esc"></span><span class="legend" style="margin:0">Texto de la escritura: no se toca</span>
-          <span class="swatch"></span><span class="legend" style="margin:0">Lo que agrega la app</span>
+          <button type="button" id="verInicio">Ver el principio</button>
+          <button type="button" id="verFinal">Ver el final</button>
           <span class="ed" id="edAviso" style="display:none;margin-left:auto">Cierre editado a mano</span>
           <button id="btnRehacer" style="display:none">Volver a generarlo</button>
         </div>
         <div class="nota" id="frAviso" style="display:none"></div>
       </div>
 
-      <div class="actions">
-        <button class="go" id="go" disabled>Generar primer testimonio</button>
-        <div class="status" id="status"></div>
-        <div class="status" id="nomArch" style="font-size:12px;margin-top:2px;word-break:break-word"></div>
-      </div>
     </div>
+  </div>
+
+  <!-- Al pie y a todo el ancho: queda a la vista en cualquier parte de la página -->
+  <div class="actions">
+    <div class="botones">
+      <button class="nuevo" id="nuevo" type="button">Nuevo testimonio</button>
+      <button class="go" id="go" disabled>Generar primer testimonio</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="status" id="nomArch" style="font-size:12px;margin-top:2px;word-break:break-word"></div>
   </div>
 </div>
 
@@ -999,51 +1004,57 @@ function segsDeDom(el){
   })(el,false);
   return out.filter(x=>x.t!=='');
 }
-/* La vista previa muestra el principio y el final reales del Word, en su propio recuadro:
-   el texto de la escritura no se toca (Baltasar, 23/10/2026). Antes el final era un texto fijo,
-   igual para cualquier Word. */
+/* La vista previa es la hoja como sale: el testimonio entero y de corrido, con el folio pegado
+   adelante y el cierre pegado atrás, en el mismo párrafo. Hasta el 29/12/2026 mostraba el
+   principio y el final en un recuadro, y no se entendía cómo quedaba (Baltasar). Lo que no es
+   verde es el texto de la escritura, que no se toca. */
 const FRASES=['firman los comparecientes','firman los otorgantes','firma el compareciente'];
 let VISTA=null;
 function armarVista(doc){
-  const todo=parrafosConTexto(doc).map(texto).join(' ').replace(/\s+/g,' ').trim();
-  if(todo.length<=600) return {todo,inicio:'',final:todo,corto:true};
-  const ini=todo.slice(0,260), fin=todo.slice(-320);
-  return {todo, corto:false,
-    inicio:ini.slice(0,Math.max(ini.lastIndexOf(' '),200))+'…',
-    final:'…'+fin.slice(Math.max(fin.indexOf(' '),0)).trim()};
+  const prende=(rPr,tag)=>{ const x=rPr&&rPr.getElementsByTagNameNS(W,tag)[0]; return !!x&&!/^(0|false|none|off)$/.test(x.getAttributeNS(W,'val')||''); };
+  return {parrafos:parrafosConTexto(doc).map(p=>[...p.getElementsByTagNameNS(W,'r')].map(r=>{
+    const rPr=r.getElementsByTagNameNS(W,'rPr')[0];
+    return {t:texto(r),b:prende(rPr,'b'),u:prende(rPr,'u')};
+  }).filter(x=>x.t))};
 }
-function cuerpoVista(fr){
-  if(!VISTA) return '<span class="body">ESCRITURA NÚMERO … <em>[cuerpo de la escritura, sin cambios]</em> …PREVIA LECTURA Y RATIFICACIÓN, firman los comparecientes por ante mí que doy fe. </span>';
-  let fin=esc(VISTA.final);
-  if(fr) for(const fz of FRASES){
-    const k=VISTA.final.lastIndexOf(fz);
-    if(k>=0){ fin=esc(VISTA.final.slice(0,k+fz.length))+'<span class="ins"> '+esc(fr)+'</span>'+esc(VISTA.final.slice(k+fz.length)); break; }
+/* Dónde entra «quiénes firman»: el mismo lugar que al generar. */
+function lugarFirmantes(){
+  for(const fz of FRASES) for(let i=VISTA.parrafos.length-1;i>=0;i--){
+    const k=VISTA.parrafos[i].map(x=>x.t).join('').indexOf(fz);
+    if(k>=0) return {i,k:k+fz.length};
   }
-  return '<span class="esc"><span class="candado">Texto de la escritura · no se toca</span>'+
-    (VISTA.corto?'':esc(VISTA.inicio)+'<span class="corte">— '+(PAGINAS?'el resto de las '+PAGINAS+' páginas':'el resto de la escritura')+', sin cambios —</span>')+
-    fin+'</span>';
+  return null;
 }
+function hojaVista(fr,cierre){
+  const pre='<span class="ins">'+pintar(segmentosPrefijo())+'</span>';
+  if(!VISTA||!VISTA.parrafos.length) return pre+'<span class="body">ESCRITURA NÚMERO … <em>[acá va la escritura entera, tal como está en el Word]</em> … por ante mí que doy fe. </span>'+cierre;
+  const lug=fr?lugarFirmantes():null, fmt=(x,t)=>{ let h=esc(t); if(x.u) h='<u>'+h+'</u>'; return x.b?'<b>'+h+'</b>':h; };
+  return VISTA.parrafos.map((par,i)=>{
+    let pos=0, h='';
+    par.forEach(x=>{
+      const c=lug&&lug.i===i?lug.k-pos:-1;
+      h+=c>0&&c<=x.t.length?fmt(x,x.t.slice(0,c))+'<span class="ins"> '+esc(fr)+'</span>'+fmt(x,x.t.slice(c)):fmt(x,x.t);
+      pos+=x.t.length;
+    });
+    return '<div>'+(i===0?pre:'')+h+(i===VISTA.parrafos.length-1?(/\s$/.test(par.map(x=>x.t).join(''))?'':'<span class="ins"> </span>')+cierre:'')+'</div>';
+  }).join('');
+}
+document.getElementById('verInicio').addEventListener('click',()=>{ document.getElementById('preview').scrollTop=0; });
+document.getElementById('verFinal').addEventListener('click',()=>{ const p=document.getElementById('preview'); p.scrollTop=p.scrollHeight; });
 function actualizar(){
   const fr=document.getElementById('firmantes').value.trim();
   const pv=document.getElementById('preview');
-  if(cierreTocado){
-    /* Solo se redibuja lo de arriba; el cierre editado queda como está. */
-    const previo=pv.querySelector('.ins.editable');
-    const guardado=previo?previo.innerHTML:'';
-    pv.innerHTML=
-      '<span class="ins">'+pintar(segmentosPrefijo())+'</span>'+cuerpoVista(fr)+
-      '<span class="ins editable" contenteditable="true" spellcheck="false">'+guardado+'</span>';
-  }else{
-    pv.innerHTML=
-      '<span class="ins">'+pintar(segmentosPrefijo())+'</span>'+cuerpoVista(fr)+
-      '<span class="ins editable" contenteditable="true" spellcheck="false">'+pintar(segmentosCierre())+'</span>';
-  }
+  /* Si el cierre se editó a mano, queda como está. Y no se pierde el lugar que se estaba leyendo. */
+  const previo=pv.querySelector('.ins.editable'), arriba=pv.scrollTop;
+  const cierre=cierreTocado?(previo?previo.innerHTML:''):pintar(segmentosCierre());
+  pv.innerHTML=hojaVista(fr,'<span class="ins editable" contenteditable="true" spellcheck="false">'+cierre+'</span>');
+  pv.scrollTop=arriba;
   pv.classList.toggle('tocado',cierreTocado);
   document.getElementById('edAviso').style.display=cierreTocado?'':'none';
   document.getElementById('btnRehacer').style.display=cierreTocado?'':'none';
   /* «Quiénes firman» sin dónde ir: se dice antes de generar, no después */
   const fa=document.getElementById('frAviso');
-  if(fr&&VISTA&&!FRASES.some(fz=>VISTA.todo.includes(fz))){
+  if(fr&&VISTA&&!lugarFirmantes()){
     fa.style.display='block';
     fa.textContent='Este Word no dice «firman los comparecientes», «firman los otorgantes» ni «firma el compareciente»: lo que cargaste en «Quiénes firman» («'+fr+'») no tiene dónde ir. Escribilo en Word, o borralo si no hace falta.';
   }else fa.style.display='none';
@@ -1173,6 +1184,7 @@ drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over'
 fileInput.addEventListener('change',e=>{if(e.target.files[0])cargar(e.target.files[0]);});
 
 async function cargar(file){
+  GENERADO=false;
   const st=document.getElementById('status'); st.className='status'; st.textContent='';
   if(!file.name.toLowerCase().endsWith('.docx')){
     st.className='status err'; st.textContent='Ese archivo no es .docx. Si es .doc, guardalo antes como .docx desde Word.';
@@ -1248,6 +1260,7 @@ async function cargar(file){
     }
 
     VISTA=roto?null:armarVista(dTmp);
+    document.getElementById('preview').scrollTop=0;
     /* las páginas del Word, para la cantidad de fojas: dos por foja */
     PAGINAS=null;
     const app=zip.file('docProps/app.xml');
@@ -1383,6 +1396,8 @@ document.getElementById('go').addEventListener('click',async()=>{
        y esas negritas, no las que la app había generado. */
     const edit=document.querySelector('#preview .ins.editable');
     const cierre=(cierreTocado&&edit)?segsDeDom(edit):segmentosCierre();
+    /* sin este espacio salía «doy fe.Hay una firma» */
+    if(!/\s$/.test(texto(pFin))) cierre.unshift({t:' ',b:false});
     cierre.forEach(s=>{const r=nuevoRun(doc,rFin,s);a2.parentNode.insertBefore(r,a2.nextSibling);a2=r;});
 
     zip.file('word/document.xml',new XMLSerializer().serializeToString(doc));
@@ -1392,7 +1407,7 @@ document.getElementById('go').addEventListener('click',async()=>{
     a.download=nombreArchivo();
     document.body.appendChild(a); a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
-    anotarFojas();
+    anotarFojas(); GENERADO=true;
     if(!firmantesPuestos){
       st.className='status err';
       st.textContent='El testimonio se generó, PERO no pude insertar «'+fr+'»: esta escritura no dice '
@@ -1421,6 +1436,13 @@ document.getElementById('preview').addEventListener('input',e=>{
   document.getElementById('preview').classList.add('tocado');
   document.getElementById('edAviso').style.display='';
   document.getElementById('btnRehacer').style.display='';
+});
+/* Nuevo testimonio: la página vuelve a empezar. Quedan las escribanas y la lista de fojas usadas.
+   Pregunta sólo si hay un Word cargado que todavía no se generó. */
+let GENERADO=false;
+document.getElementById('nuevo').addEventListener('click',()=>{
+  if(zip&&!GENERADO&&!confirm('Este testimonio todavía no se generó. ¿Empezar uno nuevo igual?')) return;
+  location.replace(location.href.split('#')[0]);
 });
 document.getElementById('btnRehacer').addEventListener('click',()=>{ cierreTocado=false; actualizar(); });
 
