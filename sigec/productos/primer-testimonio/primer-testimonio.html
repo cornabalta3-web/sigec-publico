@@ -258,6 +258,12 @@ button.go{border-radius:11px;min-height:50px;background:var(--boton);color:var(-
 button.go:hover{background:var(--boton-hover)}
 .actions{z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 8px}
 .actions .botones{display:flex;gap:10px}
+.actions .destino{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.actions .destino label{margin:0;flex:0 0 auto}
+.actions .destino select{flex:1;min-width:0;width:auto;padding:7px 10px}
+.actions .destino button{flex:0 0 auto;font:inherit;font-size:13px;font-weight:600;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);cursor:pointer}
+.actions .destino button:hover{border-color:var(--verde)}
+@media(max-width:480px){.actions .destino{flex-wrap:wrap}.actions .destino select{flex:1 1 60%}}
 .actions button.go{flex:1;min-width:0;width:auto}
 .actions .nuevo{flex:0 0 auto;min-height:50px;padding:0 18px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .actions .nuevo:hover{border-color:var(--verde)}
@@ -488,6 +494,12 @@ try{ if(window.self!==window.top) document.documentElement.classList.add('embebi
 
   <!-- Al pie y a todo el ancho: queda a la vista en cualquier parte de la página -->
   <div class="actions">
+    <div class="destino">
+      <label for="carpSel">Guardar en</label>
+      <select id="carpSel"></select>
+      <button type="button" id="carpElegir">Elegir otra carpeta…</button>
+    </div>
+    <div class="nota" id="carpAviso" style="display:none;margin:0 0 8px"></div>
     <div class="botones">
       <button class="nuevo" id="nuevo" type="button">Nuevo testimonio</button>
       <button class="go" id="go" disabled>Generar primer testimonio</button>
@@ -1073,7 +1085,7 @@ function actualizar(){
   } else at.style.display='none';
 
   const na=document.getElementById('nomArch');
-  if(na) na.textContent='Se descarga como: '+nombreArchivo();
+  if(na) na.textContent='Se guarda como: '+nombreArchivo();
 }
 ['folio','escNum','escribana','trato','firmantes','clausula','fojaFmt','benefNegrita'].forEach(id=>{
   document.getElementById(id).addEventListener('input',actualizar);
@@ -1231,6 +1243,7 @@ async function cargar(file){
       autoEsc.textContent='No pude leer el cargo en la escritura. Elegila a mano.';
     }
     const lug=leerLugar(plano);
+    LUGAR=lug?lug.lugar.replace(/^.*?\sde\s+/i,''):''; pintarDest();
     document.getElementById('lugarModo').value=lug&&lug.capital?'capital':'interior';
     document.getElementById('lugarNota').textContent=(lug?'La escritura dice «'+lug.lugar+'». ':'No pude leer dónde se firmó: elegilo a mano. ')+
       'Si se firmó en el interior, el cierre lleva la fecha en que se hace el testimonio.';
@@ -1402,11 +1415,8 @@ document.getElementById('go').addEventListener('click',async()=>{
 
     zip.file('word/document.xml',new XMLSerializer().serializeToString(doc));
     const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
-    a.download=nombreArchivo();
-    document.body.appendChild(a); a.click();
-    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+    const g=await guardarTestimonio(blob,nombreArchivo());
+    if(!g){ st.className='status err'; st.textContent='No se guardó: se cerró la ventana sin guardar.'; return; }
     anotarFojas(); GENERADO=true;
     if(!firmantesPuestos){
       st.className='status err';
@@ -1420,8 +1430,10 @@ document.getElementById('go').addEventListener('click',async()=>{
       st.textContent='Listo, pero no pude leer el número de escritura del Word: revisá en el testimonio que sea el de la matriz, o completalo a mano.';
     }else{
       st.className='status ok';
-      st.textContent='Listo. Si no aparece la descarga, estás viendo la copia en línea: abriendo SIGEC desde la carpeta funciona.';
+      st.textContent='Listo.';
     }
+    st.textContent+=' '+g.txt;
+    if(g.mal&&firmantesPuestos) st.className='status aviso';
   }catch(err){
     st.className='status err'; st.textContent='Falló la generación: '+err.message;
   }
@@ -1437,6 +1449,102 @@ document.getElementById('preview').addEventListener('input',e=>{
   document.getElementById('edAviso').style.display='';
   document.getElementById('btnRehacer').style.display='';
 });
+/* ================= dónde se guarda ================= */
+/* Como en DDJJ, pero con varias carpetas: cambia según el barrio (Baltasar, 29/12/2026). Las
+   elegidas quedan recordadas en esta computadora (IndexedDB: localStorage no guarda carpetas) y
+   se cambia entre ellas en la lista. Lo aprendido en DDJJ: se elige con mode:"read" y el
+   permiso de guardar se pide aparte, porque Chrome en Windows cancela solo; nunca se pisa un
+   archivo; y si la carpeta falla, se descarga y se dice. De una carpeta sólo se sabe el nombre,
+   no la ruta: por eso se le suma el lugar de la escritura que estaba cargada. */
+let DEST={lista:[],sel:'descargas'}, LUGAR='';
+function enElMarco(){ try{ return window.self!==window.top; }catch(e){ return true; } }
+function idbDest(modo,fn){
+  return new Promise((ok,mal)=>{
+    const q=indexedDB.open('primer_testimonio',1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+    q.onerror=()=>mal(q.error);
+    q.onsuccess=()=>{ const db=q.result; let t,r;
+      try{ t=db.transaction('kv',modo); r=fn(t.objectStore('kv')); }catch(e){ db.close(); mal(e); return; }
+      t.oncomplete=()=>{ db.close(); ok(r&&r.result); };
+      t.onerror=t.onabort=()=>{ db.close(); mal(t.error||new Error('no se pudo')); };
+    };
+  });
+}
+async function recordarDest(){ try{ await idbDest('readwrite',k=>k.put(DEST,'destino')); return true; }catch(e){ return false; } }
+function carpetaElegida(){ return DEST.lista.find(c=>c.id===DEST.sel)||null; }
+function avisoCarpeta(t){ const a=document.getElementById('carpAviso'); a.textContent=t||''; a.style.display=t?'block':'none'; }
+function pintarDest(){
+  const s=document.getElementById('carpSel'); s.innerHTML='';
+  const op=(v,t)=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; s.appendChild(o); };
+  op('descargas','Descargas');
+  if(window.showSaveFilePicker&&!enElMarco()) op('preguntar','Preguntarme cada vez');
+  DEST.lista.forEach(c=>op(c.id,'Carpeta: '+c.nombre+(c.lugar?' — '+c.lugar:'')));
+  s.value=DEST.sel; if(s.selectedIndex<0){ DEST.sel='descargas'; s.value='descargas'; }
+  /* de otra localidad: se avisa, no se cambia sola */
+  const c=carpetaElegida();
+  avisoCarpeta(c&&c.lugar&&LUGAR&&plegado(c.lugar)!==plegado(LUGAR)?'Ojo: esta carpeta la elegiste con una escritura de '+c.lugar+', y ésta es de '+LUGAR+'.':'');
+}
+async function cargarDest(){
+  try{ const d=await idbDest('readonly',k=>k.get('destino')); if(d&&Array.isArray(d.lista)) DEST=d; }catch(e){}
+  pintarDest();
+}
+document.getElementById('carpSel').addEventListener('change',e=>{ DEST.sel=e.target.value; pintarDest(); recordarDest(); });
+document.getElementById('carpElegir').addEventListener('click',async()=>{
+  if(enElMarco()){ avisoCarpeta('Adentro de SIGEC, Chrome no deja elegir carpetas. Abrí primer testimonio en su propia pestaña.'); return; }
+  if(!window.showDirectoryPicker){ avisoCarpeta('Este navegador no deja elegir una carpeta. En Chrome y en Edge anda.'); return; }
+  let h;
+  try{ h=await window.showDirectoryPicker({mode:'read',id:'testimonio-carpeta'}); }
+  catch(e){
+    avisoCarpeta(e&&e.name==='AbortError'
+      ?'No quedó elegida ninguna carpeta. Si la elegiste y Chrome la canceló sola, usá «Preguntarme cada vez».'
+      :'No se pudo usar esa carpeta. Chrome dijo: '+(e&&e.message||'nada'));
+    return;
+  }
+  try{ await h.requestPermission({mode:'readwrite'}); }catch(e){}
+  let c=null;
+  for(const x of DEST.lista){ try{ if(await x.h.isSameEntry(h)){ c=x; break; } }catch(e){} }
+  if(c){ if(LUGAR) c.lugar=LUGAR; }
+  else{ c={id:'c'+Date.now(),h,nombre:h.name,lugar:LUGAR}; DEST.lista=[c].concat(DEST.lista).slice(0,12); }
+  DEST.sel=c.id; pintarDest();
+  if(!await recordarDest()) avisoCarpeta('La carpeta sirve por esta vez, pero no se pudo recordar: vas a tener que elegirla de nuevo.');
+});
+function descargarBlob(blob,nombre){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=nombre;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+}
+async function guardarEnCarpeta(c,blob,nombre){
+  let ok=false;
+  try{ ok=await c.h.queryPermission({mode:'readwrite'})==='granted'||await c.h.requestPermission({mode:'readwrite'})==='granted'; }catch(e){}
+  if(!ok) throw new Error('Chrome no dio permiso; cuando pregunte, hay que aceptar');
+  const base=nombre.replace(/\.docx$/i,''); let n=nombre, libre=false;
+  for(let i=1;i<100&&!libre;i++){
+    n=base+(i>1?' ('+i+')':'')+'.docx';
+    try{ await c.h.getFileHandle(n); }catch(e){ if(e.name!=='NotFoundError') throw e; libre=true; }
+  }
+  if(!libre) throw new Error('ya hay demasiados archivos con ese nombre');
+  try{ const f=await c.h.getFileHandle(n,{create:true}), w=await f.createWritable(); await w.write(blob); await w.close(); }
+  catch(e){ try{ await c.h.removeEntry(n); }catch(x){} throw e; }
+  return n;
+}
+/* Devuelve {txt, mal} con dónde quedó, o null si se cerró la ventana de guardar. */
+async function guardarTestimonio(blob,nombre){
+  const c=carpetaElegida();
+  if(c){
+    try{ return {txt:'Guardado en «'+c.nombre+'»: '+await guardarEnCarpeta(c,blob,nombre)+'.'}; }
+    catch(e){ descargarBlob(blob,nombre); return {mal:true,txt:'No se pudo guardar en «'+c.nombre+'» ('+e.message+'), así que quedó en Descargas.'}; }
+  }
+  if(DEST.sel==='preguntar'&&window.showSaveFilePicker&&!enElMarco()){
+    let f;
+    try{ f=await window.showSaveFilePicker({id:'testimonio-word',suggestedName:nombre,types:[{description:'Documento de Word',accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]}); }
+    catch(e){ if(e.name==='AbortError') return null; descargarBlob(blob,nombre); return {mal:true,txt:'No se pudo abrir la ventana de guardar, así que quedó en Descargas.'}; }
+    try{ const w=await f.createWritable(); await w.write(blob); await w.close(); return {txt:'Guardado: '+f.name+'.'}; }
+    catch(e){ descargarBlob(blob,nombre); return {mal:true,txt:'Esa carpeta no dejó guardar, así que quedó en Descargas.'}; }
+  }
+  descargarBlob(blob,nombre); return {txt:'Quedó en Descargas.'};
+}
+cargarDest();
 /* Nuevo testimonio: la página vuelve a empezar. Quedan las escribanas y la lista de fojas usadas.
    Pregunta sólo si hay un Word cargado que todavía no se generó. */
 let GENERADO=false;
