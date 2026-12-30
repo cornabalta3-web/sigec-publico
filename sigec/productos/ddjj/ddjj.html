@@ -1699,6 +1699,68 @@ document.getElementById("btn-download").addEventListener("click", async () => {
   }
 });
 
+/* ════════════ Modo circuito (30/12/2026) ════════════
+   Cuando la abre «DDJJ · circuito» (circuito-ddjj.html) con #circuito=<id>, la confección es
+   la de siempre y sólo cambia la punta: el formulario llega solo desde el circuito y el botón
+   guía del paso 3 es «Enviar a control». Copiar y descargar quedan detrás de «Más». Abierta
+   de cualquier otra manera, nada de esto corre. */
+const CIRCUITO = (() => {
+  const m = /^#circuito=(.+)$/.exec(location.hash);
+  let op = null; try{ op = window.opener; }catch(e){}
+  return m && op ? decodeURIComponent(m[1]) : null;
+})();
+if(CIRCUITO){
+  const acciones = document.querySelector("#panel-3 .actions");
+  const copia = document.getElementById("btn-copy"), baja = document.getElementById("btn-download");
+  const estado = document.getElementById("copy-status");
+  const enviar = document.createElement("button"); enviar.type = "button"; enviar.id = "btn-enviar-control"; enviar.textContent = "Enviar a control";
+  const mas = document.createElement("button"); mas.type = "button"; mas.className = "secondary"; mas.id = "btn-mas"; mas.textContent = "Más";
+  baja.classList.add("secondary");
+  copia.style.display = baja.style.display = "none";
+  document.querySelector("#panel-3 .carpeta-row").style.display = "none";
+  acciones.insertBefore(mas, copia);
+  acciones.insertBefore(enviar, estado);
+  mas.addEventListener("click", () => {
+    const ver = copia.style.display === "none";
+    copia.style.display = baja.style.display = ver ? "" : "none";
+  });
+  let espera = null;
+  window.addEventListener("message", e => {
+    const m = e.data || {};
+    if(e.source !== window.opener || !m || m.id !== CIRCUITO) return;
+    if(m.t === "ddjjc-pdf" && m.buf && !state.pdfBase64) setPdfFile(new File([m.buf], m.nombre || "formulario.pdf", {type: "application/pdf"}));
+    if(m.t === "ddjjc-ok"){
+      clearTimeout(espera); enviar.textContent = "Enviada a control"; estado.textContent = "Ya se puede cerrar esta ventana.";
+      setTimeout(() => { try{ window.close(); }catch(e){} }, 1200);
+    }
+    if(m.t === "ddjjc-no"){
+      clearTimeout(espera); enviar.disabled = false;
+      setError("error-3", "No se envió: esta declaración ya no está designada a este usuario.");
+    }
+  });
+  const alCircuito = msg => {
+    try{ if(!window.opener || window.opener.closed) return false; window.opener.postMessage(msg, "*"); return true; }
+    catch(e){ return false; }
+  };
+  enviar.addEventListener("click", () => {
+    setError("error-3", "");
+    const prev = document.getElementById("doc-preview");
+    if(!(prev.innerText || prev.textContent || "").trim()){ setError("error-3", "No hay escritura para enviar."); return; }
+    const name = document.getElementById("filename-input").value.trim();
+    actualizarEnHistorial(name || "Escritura", prev.innerHTML);
+    if(!alCircuito({t: "ddjjc-escritura", id: CIRCUITO, nombre: name, html: prev.innerHTML})){
+      setError("error-3", "Se cerró la ventana del circuito. La escritura quedó en el historial: abrí el circuito, apretá «Confeccionar» de nuevo y traela desde el historial.");
+      return;
+    }
+    enviar.disabled = true;
+    espera = setTimeout(() => {
+      enviar.disabled = false;
+      setError("error-3", "El circuito no contestó. Fijate que su ventana siga abierta y con tu usuario, y volvé a apretar.");
+    }, 8000);
+  });
+  alCircuito({t: "ddjjc-lista", id: CIRCUITO});
+}
+
 refreshApiKeyUi();
 showPanel(1);
 </script>
@@ -1761,6 +1823,6 @@ showPanel(1);
 })();
 </script>
 <!-- La fecha de versión la pone sola el pre-commit (.githooks/pre-commit) al commitear este archivo. -->
-<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 29/12/2026</p>
+<p class="sigec-version" style="margin:28px 16px 18px;text-align:center;font-size:11px;letter-spacing:.02em;color:#7C8794">Versión del 30/12/2026</p>
 </body>
 </html>
